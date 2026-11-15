@@ -1,0 +1,13 @@
+# Tortfolio roadmap
+- [ ] Foundation: tokens, types, API client, service contracts, mock seed
+- [ ] Shell, auth screens, session/permissions, role switcher
+- [ ] Dashboards, search, notifications
+- [ ] Tort Library (list, detail tabs, profile editor, tiers, historical, stages, intermediaries)
+- [ ] Handling Law Firms + documents
+- [ ] Models list + create/duplicate
+- [ ] Model Builder
+- [ ] Reallocation, versions + compare
+- [ ] Review/approve, publish/unpublish, published view + exports
+- [ ] Comments hub, AI assistant
+- [ ] Admin, permission matrix, settings, audit log
+- [ ] Rule tests

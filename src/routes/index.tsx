@@ -1,23 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { Loading } from "@/components/app/common";
+import { useSession } from "@/lib/session";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [{ title: "Tortfolio" }, { name: "description", content: "Tortfolio – CAMG mass tort investment planning." }, { property: "og:title", content: "Tortfolio" }, { property: "og:description", content: "CAMG mass tort investment planning." }] }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  const { session, loading } = useSession();
+  if (loading) return <Loading />;
+  return <Navigate to={session ? "/dashboard" : "/login"} replace />;
 }

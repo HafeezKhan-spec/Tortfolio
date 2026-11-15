@@ -1,0 +1,23 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import { onUnauthorized } from "@/lib/api/client";
+import type { PermissionKey, Session } from "@/types";
+
+interface Ctx { session: Session | null; loading: boolean; setSession: (s: Session | null) => void; refresh: () => Promise<void>; signOut: () => Promise<void>;
+  /** UI convenience only; the backend enforces every permission. */
+  can: (...keys: PermissionKey[]) => boolean; }
+const SessionContext = createContext<Ctx | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const refresh = useCallback(async () => { setSession(await api.auth.getSession()); setLoading(false); }, []);
+  useEffect(() => { void refresh(); return onUnauthorized(() => setSession(null)); }, [refresh]);
+  const signOut = useCallback(async () => { await api.auth.logout(); setSession(null); }, []);
+  const can = useCallback((...keys: PermissionKey[]) => !!session && keys.every((k) => session.permissions.includes(k)), [session]);
+  const value = useMemo(() => ({ session, loading, setSession, refresh, signOut, can }), [session, loading, refresh, signOut, can]);
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+export function useSession() { const c = useContext(SessionContext); if (!c) throw new Error("useSession outside SessionProvider"); return c; }
+/** For use inside the authenticated shell, where a session is guaranteed. */
+export function useAuthed() { const c = useSession(); if (!c.session) throw new Error("Not signed in"); return { ...c, session: c.session }; }
