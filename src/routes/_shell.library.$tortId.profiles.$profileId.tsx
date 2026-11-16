@@ -37,7 +37,7 @@ function ProfileEditor() {
   useEffect(() => { if (profile.data) { setV(profile.data.values); setKind(profile.data.kind); setVariant(profile.data.variantLabel ?? ""); } }, [profile.data]);
   useEffect(() => { if (isNew && stages.data?.[0] && !v.caseStage) setV((x) => ({ ...x, caseStage: stages.data![0].stage })); }, [isNew, stages.data, v.caseStage]);
   const save = useMutation({
-    mutationFn: () => isNew ? api.tortProfiles.create(tortId, { kind, firmId: kind === "FIRM" ? v.firmId : undefined, variantLabel: variant || undefined, values: { ...v, firmId: kind === "FIRM" ? v.firmId : undefined }, changeReason: reason }) : api.profileVersions.create(profileId, { values: v, changeReason: reason, effectiveDate: new Date(effective).toISOString() }),
+    mutationFn: (): Promise<unknown> => isNew ? api.tortProfiles.create(tortId, { kind, firmId: kind === "FIRM" ? v.firmId : undefined, variantLabel: variant || undefined, values: { ...v, firmId: kind === "FIRM" ? v.firmId : undefined }, changeReason: reason }) : api.profileVersions.create(profileId, { values: v, changeReason: reason, effectiveDate: new Date(effective).toISOString() }),
     onSuccess: () => { toast.success(isNew ? "Profile created (v1)" : "New profile version saved"); qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["profile"] }); qc.invalidateQueries({ queryKey: ["profile-versions"] }); qc.invalidateQueries({ queryKey: ["tort", tortId] }); navigate({ to: "/library/$tortId", params: { tortId }, search: { tab: "profiles" } }); },
     onError: (e) => toast.error(errMsg(e)),
   });

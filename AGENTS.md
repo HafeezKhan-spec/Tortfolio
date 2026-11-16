@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Tortfolio architecture
+- UI talks to the backend only through the typed service contracts in `src/lib/api/contracts.ts`; `src/lib/api/index.ts` picks mock (`mock/`) or REST (`real.ts`) via `VITE_USE_MOCKS`, so the Cursor backend can be swapped in without touching screens.
+- Financial calculations come from the calculation service (mock engine lives only in `src/lib/api/mock/calc.ts`); components only format values, never compute them.
+- Validation rules from the spec live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`; the backend stays authoritative.
+- Permissions use `resource:action` keys from the session; `can()` only hides UI, services enforce access and strip hidden fields for published views.
+- Authenticated screens live under the pathless `_shell` layout (client-only, session from the auth service).
+- tsconfig relaxes exactOptionalPropertyTypes / noUncheckedIndexedAccess / noPropertyAccessFromIndexSignature to keep large DTO-heavy code readable.

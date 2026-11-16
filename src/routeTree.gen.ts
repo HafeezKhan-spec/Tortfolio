@@ -15,9 +15,17 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MfaRouteImport } from './routes/mfa'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ShellAiRouteImport } from './routes/_shell.ai'
+import { Route as ShellAuditRouteImport } from './routes/_shell.audit'
+import { Route as ShellCommentsRouteImport } from './routes/_shell.comments'
 import { Route as ShellDashboardRouteImport } from './routes/_shell.dashboard'
 import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ShellAdminIndexRouteImport } from './routes/_shell.admin.index'
+import { Route as ShellAdminPermissionsRouteImport } from './routes/_shell.admin.permissions'
+import { Route as ShellAdminRolesRouteImport } from './routes/_shell.admin.roles'
+import { Route as ShellAdminSettingsRouteImport } from './routes/_shell.admin.settings'
+import { Route as ShellAdminUsersRouteImport } from './routes/_shell.admin.users'
 import { Route as ShellFirmsIndexRouteImport } from './routes/_shell.firms.index'
 import { Route as ShellFirmsFirmIdRouteImport } from './routes/_shell.firms.$firmId'
 import { Route as ShellLibraryIndexRouteImport } from './routes/_shell.library.index'
@@ -64,6 +72,21 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShellAiRoute = ShellAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAuditRoute = ShellAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellCommentsRoute = ShellCommentsRouteImport.update({
+  id: '/comments',
+  path: '/comments',
+  getParentRoute: () => ShellRoute,
+} as any)
 const ShellDashboardRoute = ShellDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -78,6 +101,31 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ShellAdminIndexRoute = ShellAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAdminPermissionsRoute = ShellAdminPermissionsRouteImport.update({
+  id: '/admin/permissions',
+  path: '/admin/permissions',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAdminRolesRoute = ShellAdminRolesRouteImport.update({
+  id: '/admin/roles',
+  path: '/admin/roles',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAdminSettingsRoute = ShellAdminSettingsRouteImport.update({
+  id: '/admin/settings',
+  path: '/admin/settings',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAdminUsersRoute = ShellAdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => ShellRoute,
 } as any)
 const ShellFirmsIndexRoute = ShellFirmsIndexRouteImport.update({
   id: '/firms/',
@@ -172,15 +220,23 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/ai': typeof ShellAiRoute
+  '/audit': typeof ShellAuditRoute
+  '/comments': typeof ShellCommentsRoute
   '/dashboard': typeof ShellDashboardRoute
   '/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/admin/permissions': typeof ShellAdminPermissionsRoute
+  '/admin/roles': typeof ShellAdminRolesRoute
+  '/admin/settings': typeof ShellAdminSettingsRoute
+  '/admin/users': typeof ShellAdminUsersRoute
   '/firms/$firmId': typeof ShellFirmsFirmIdRoute
   '/library/intermediaries': typeof ShellLibraryIntermediariesRoute
   '/library/new': typeof ShellLibraryNewRoute
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/admin/': typeof ShellAdminIndexRoute
   '/firms/': typeof ShellFirmsIndexRoute
   '/library/': typeof ShellLibraryIndexRoute
   '/models/': typeof ShellModelsIndexRoute
@@ -198,15 +254,23 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/ai': typeof ShellAiRoute
+  '/audit': typeof ShellAuditRoute
+  '/comments': typeof ShellCommentsRoute
   '/dashboard': typeof ShellDashboardRoute
   '/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/admin/permissions': typeof ShellAdminPermissionsRoute
+  '/admin/roles': typeof ShellAdminRolesRoute
+  '/admin/settings': typeof ShellAdminSettingsRoute
+  '/admin/users': typeof ShellAdminUsersRoute
   '/firms/$firmId': typeof ShellFirmsFirmIdRoute
   '/library/intermediaries': typeof ShellLibraryIntermediariesRoute
   '/library/new': typeof ShellLibraryNewRoute
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/admin': typeof ShellAdminIndexRoute
   '/firms': typeof ShellFirmsIndexRoute
   '/library': typeof ShellLibraryIndexRoute
   '/models': typeof ShellModelsIndexRoute
@@ -226,15 +290,23 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_shell/ai': typeof ShellAiRoute
+  '/_shell/audit': typeof ShellAuditRoute
+  '/_shell/comments': typeof ShellCommentsRoute
   '/_shell/dashboard': typeof ShellDashboardRoute
   '/_shell/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/_shell/admin/permissions': typeof ShellAdminPermissionsRoute
+  '/_shell/admin/roles': typeof ShellAdminRolesRoute
+  '/_shell/admin/settings': typeof ShellAdminSettingsRoute
+  '/_shell/admin/users': typeof ShellAdminUsersRoute
   '/_shell/firms/$firmId': typeof ShellFirmsFirmIdRoute
   '/_shell/library/intermediaries': typeof ShellLibraryIntermediariesRoute
   '/_shell/library/new': typeof ShellLibraryNewRoute
   '/_shell/library/stages': typeof ShellLibraryStagesRoute
   '/_shell/models/new': typeof ShellModelsNewRoute
   '/_shell/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/_shell/admin/': typeof ShellAdminIndexRoute
   '/_shell/firms/': typeof ShellFirmsIndexRoute
   '/_shell/library/': typeof ShellLibraryIndexRoute
   '/_shell/models/': typeof ShellModelsIndexRoute
@@ -254,15 +326,23 @@ export interface FileRouteTypes {
     | '/login'
     | '/mfa'
     | '/reset-password'
+    | '/ai'
+    | '/audit'
+    | '/comments'
     | '/dashboard'
     | '/profile'
     | '/invite/$token'
+    | '/admin/permissions'
+    | '/admin/roles'
+    | '/admin/settings'
+    | '/admin/users'
     | '/firms/$firmId'
     | '/library/intermediaries'
     | '/library/new'
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
+    | '/admin/'
     | '/firms/'
     | '/library/'
     | '/models/'
@@ -280,15 +360,23 @@ export interface FileRouteTypes {
     | '/login'
     | '/mfa'
     | '/reset-password'
+    | '/ai'
+    | '/audit'
+    | '/comments'
     | '/dashboard'
     | '/profile'
     | '/invite/$token'
+    | '/admin/permissions'
+    | '/admin/roles'
+    | '/admin/settings'
+    | '/admin/users'
     | '/firms/$firmId'
     | '/library/intermediaries'
     | '/library/new'
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
+    | '/admin'
     | '/firms'
     | '/library'
     | '/models'
@@ -307,15 +395,23 @@ export interface FileRouteTypes {
     | '/login'
     | '/mfa'
     | '/reset-password'
+    | '/_shell/ai'
+    | '/_shell/audit'
+    | '/_shell/comments'
     | '/_shell/dashboard'
     | '/_shell/profile'
     | '/invite/$token'
+    | '/_shell/admin/permissions'
+    | '/_shell/admin/roles'
+    | '/_shell/admin/settings'
+    | '/_shell/admin/users'
     | '/_shell/firms/$firmId'
     | '/_shell/library/intermediaries'
     | '/_shell/library/new'
     | '/_shell/library/stages'
     | '/_shell/models/new'
     | '/_shell/published/$versionId'
+    | '/_shell/admin/'
     | '/_shell/firms/'
     | '/_shell/library/'
     | '/_shell/models/'
@@ -382,6 +478,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_shell/ai': {
+      id: '/_shell/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof ShellAiRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/audit': {
+      id: '/_shell/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof ShellAuditRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/comments': {
+      id: '/_shell/comments'
+      path: '/comments'
+      fullPath: '/comments'
+      preLoaderRoute: typeof ShellCommentsRouteImport
+      parentRoute: typeof ShellRoute
+    }
     '/_shell/dashboard': {
       id: '/_shell/dashboard'
       path: '/dashboard'
@@ -402,6 +519,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_shell/admin/': {
+      id: '/_shell/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof ShellAdminIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/admin/permissions': {
+      id: '/_shell/admin/permissions'
+      path: '/admin/permissions'
+      fullPath: '/admin/permissions'
+      preLoaderRoute: typeof ShellAdminPermissionsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/admin/roles': {
+      id: '/_shell/admin/roles'
+      path: '/admin/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof ShellAdminRolesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/admin/settings': {
+      id: '/_shell/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof ShellAdminSettingsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/admin/users': {
+      id: '/_shell/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof ShellAdminUsersRouteImport
+      parentRoute: typeof ShellRoute
     }
     '/_shell/firms/': {
       id: '/_shell/firms/'
@@ -519,14 +671,22 @@ declare module '@tanstack/react-router' {
 }
 
 interface ShellRouteChildren {
+  ShellAiRoute: typeof ShellAiRoute
+  ShellAuditRoute: typeof ShellAuditRoute
+  ShellCommentsRoute: typeof ShellCommentsRoute
   ShellDashboardRoute: typeof ShellDashboardRoute
   ShellProfileRoute: typeof ShellProfileRoute
+  ShellAdminPermissionsRoute: typeof ShellAdminPermissionsRoute
+  ShellAdminRolesRoute: typeof ShellAdminRolesRoute
+  ShellAdminSettingsRoute: typeof ShellAdminSettingsRoute
+  ShellAdminUsersRoute: typeof ShellAdminUsersRoute
   ShellFirmsFirmIdRoute: typeof ShellFirmsFirmIdRoute
   ShellLibraryIntermediariesRoute: typeof ShellLibraryIntermediariesRoute
   ShellLibraryNewRoute: typeof ShellLibraryNewRoute
   ShellLibraryStagesRoute: typeof ShellLibraryStagesRoute
   ShellModelsNewRoute: typeof ShellModelsNewRoute
   ShellPublishedVersionIdRoute: typeof ShellPublishedVersionIdRoute
+  ShellAdminIndexRoute: typeof ShellAdminIndexRoute
   ShellFirmsIndexRoute: typeof ShellFirmsIndexRoute
   ShellLibraryIndexRoute: typeof ShellLibraryIndexRoute
   ShellModelsIndexRoute: typeof ShellModelsIndexRoute
@@ -540,14 +700,22 @@ interface ShellRouteChildren {
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
+  ShellAiRoute: ShellAiRoute,
+  ShellAuditRoute: ShellAuditRoute,
+  ShellCommentsRoute: ShellCommentsRoute,
   ShellDashboardRoute: ShellDashboardRoute,
   ShellProfileRoute: ShellProfileRoute,
+  ShellAdminPermissionsRoute: ShellAdminPermissionsRoute,
+  ShellAdminRolesRoute: ShellAdminRolesRoute,
+  ShellAdminSettingsRoute: ShellAdminSettingsRoute,
+  ShellAdminUsersRoute: ShellAdminUsersRoute,
   ShellFirmsFirmIdRoute: ShellFirmsFirmIdRoute,
   ShellLibraryIntermediariesRoute: ShellLibraryIntermediariesRoute,
   ShellLibraryNewRoute: ShellLibraryNewRoute,
   ShellLibraryStagesRoute: ShellLibraryStagesRoute,
   ShellModelsNewRoute: ShellModelsNewRoute,
   ShellPublishedVersionIdRoute: ShellPublishedVersionIdRoute,
+  ShellAdminIndexRoute: ShellAdminIndexRoute,
   ShellFirmsIndexRoute: ShellFirmsIndexRoute,
   ShellLibraryIndexRoute: ShellLibraryIndexRoute,
   ShellModelsIndexRoute: ShellModelsIndexRoute,

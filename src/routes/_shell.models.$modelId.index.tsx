@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import type { LineCalculation, LineKind, ModelLine, ModelVersion, OverridableField } from "@/types";
 
 export const Route = createFileRoute("/_shell/models/$modelId/")({
-  validateSearch: (s: Record<string, unknown>) => ({ v: typeof s.v === "string" ? s.v : undefined }),
+  validateSearch: (s: Record<string, unknown>): { v?: string } => ({ v: typeof s.v === "string" ? s.v : undefined }),
   head: () => ({ meta: [{ title: "Model Builder – Tortfolio" }, { name: "description", content: "Build and edit an investment model." }] }),
   component: Builder,
 });

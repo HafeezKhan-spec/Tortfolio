@@ -18,7 +18,7 @@ import { money, moic } from "@/lib/format";
 import type { PublishSettings } from "@/types";
 
 export const Route = createFileRoute("/_shell/models/$modelId/review")({
-  validateSearch: (s: Record<string, unknown>) => ({ v: typeof s.v === "string" ? s.v : undefined }),
+  validateSearch: (s: Record<string, unknown>): { v?: string } => ({ v: typeof s.v === "string" ? s.v : undefined }),
   head: () => ({ meta: [{ title: "Review & publish – Tortfolio" }, { name: "description", content: "Approve and publish model versions." }] }),
   component: Review,
 });

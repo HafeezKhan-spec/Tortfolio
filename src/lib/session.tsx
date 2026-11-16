@@ -12,7 +12,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const refresh = useCallback(async () => { setSession(await api.auth.getSession()); setLoading(false); }, []);
-  useEffect(() => { void refresh(); return onUnauthorized(() => setSession(null)); }, [refresh]);
+  useEffect(() => { void refresh(); const off = onUnauthorized(() => setSession(null)); return () => { off(); }; }, [refresh]);
   const signOut = useCallback(async () => { await api.auth.logout(); setSession(null); }, []);
   const can = useCallback((...keys: PermissionKey[]) => !!session && keys.every((k) => session.permissions.includes(k)), [session]);
   const value = useMemo(() => ({ session, loading, setSession, refresh, signOut, can }), [session, loading, refresh, signOut, can]);

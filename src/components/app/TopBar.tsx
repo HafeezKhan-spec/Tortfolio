@@ -23,7 +23,7 @@ function Breadcrumbs() {
     <nav className="flex min-w-0 items-center gap-1.5 text-sm">
       {parts.map((p, i) => {
         const href = "/" + parts.slice(0, i + 1).join("/");
-        const label = LABELS[p] ?? (p.length > 14 ? "Detail" : p.replace(/_/g, " "));
+        const label = LABELS[p] ?? (/\d/.test(p) || p.length > 14 ? "Detail" : p.replace(/_/g, " "));
         const last = i === parts.length - 1;
         return <span key={href} className="flex items-center gap-1.5 truncate">{i > 0 && <span className="text-muted-foreground/50">/</span>}{last ? <span className="font-semibold text-foreground">{label}</span> : <a href={href} className="text-muted-foreground hover:text-foreground">{label}</a>}</span>;
       })}
@@ -43,12 +43,12 @@ function GlobalSearch() {
       <button onClick={() => setOpen(true)} className="flex h-9 w-64 items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground hover:border-ring/50">
         <Search className="h-4 w-4" />Search models, torts, firms<kbd className="ml-auto rounded border px-1 font-mono text-[10px]">⌘K</kbd>
       </button>
-      <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
+      <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Search models, torts and handling firms…" value={q} onValueChange={setQ} />
         <CommandList>
           <CommandEmpty>{q.trim().length < 2 ? "Type at least 2 characters." : res.isLoading ? "Searching…" : "No results you have access to."}</CommandEmpty>
           {(["MODEL", "TORT", "FIRM"] as const).map((k) => { const items = res.data?.filter((r) => r.kind === k) ?? []; if (!items.length) return null; const I = icon[k];
-            return <CommandGroup key={k} heading={{ MODEL: "Models", TORT: "Torts", FIRM: "Handling law firms" }[k]}>{items.map((r) => <CommandItem key={r.id} value={r.id} onSelect={() => { setOpen(false); router.history.push(r.to); }}><I className="mr-2 h-4 w-4" /><div><div>{r.title}</div><div className="text-xs text-muted-foreground">{r.subtitle}</div></div></CommandItem>)}</CommandGroup>; })}
+            return <CommandGroup key={k} heading={{ MODEL: "Models", TORT: "Torts", FIRM: "Handling law firms" }[k]}>{items.map((r) => <CommandItem key={r.id} value={`${q} ${r.title} ${r.id}`} onSelect={() => { setOpen(false); router.history.push(r.to); }}><I className="mr-2 h-4 w-4" /><div><div>{r.title}</div><div className="text-xs text-muted-foreground">{r.subtitle}</div></div></CommandItem>)}</CommandGroup>; })}
         </CommandList>
       </CommandDialog>
     </>
