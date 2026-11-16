@@ -296,7 +296,7 @@ export const mockServices: Services = {
   tierTables: {
     async get(pid) { const t = getDb().tierTables.find((x) => x.profileId === pid); return t ? { ...clone(t), computed: await this.preview({ rows: t.rows }) } : null; },
     async preview({ rows }) { const totals: number[] = []; rows.reduce((s, r) => (totals.push(s + Number(r.sharePct || 0)), s + Number(r.sharePct || 0)), 0);
-      return { runningTotals: totals, totalSharePct: tierSharesTotal(rows), weightedLow: rows.reduce((s, r) => s + (r.sharePct / 100) * r.settlementLow, 0), weightedHigh: rows.reduce((s, r) => s + (r.sharePct / 100) * r.settlementHigh, 0) }; },
+      return { runningTotals: totals, rowWeighted: rows.map((r) => ({ low: (r.sharePct / 100) * r.settlementLow, high: (r.sharePct / 100) * r.settlementHigh })), totalSharePct: tierSharesTotal(rows), weightedLow: rows.reduce((s, r) => s + (r.sharePct / 100) * r.settlementLow, 0), weightedHigh: rows.reduce((s, r) => s + (r.sharePct / 100) * r.settlementHigh, 0) }; },
     async save(pid, i) { need("tort:edit"); if (!tierSharesValid(i.rows)) throw new ApiError(422, `Tier shares total ${tierSharesTotal(i.rows)}%. They must equal exactly 100%.`, [{ field: "rows", message: "Shares must total 100%" }]);
       const db = getDb(); let t = db.tierTables.find((x) => x.profileId === pid); if (!t) { t = { id: nextId("tt"), profileId: pid, type: i.type, rows: [] }; db.tierTables.push(t); } t.type = i.type; t.rows = clone(i.rows); audit("UPDATE", "TierTable", t.id, undefined, { rows: i.rows.length }); return (await this.get(pid))!; },
   },

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BookOpen, Building2, ChevronDown, LineChart, LogOut, Search, UserCog } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -34,7 +34,7 @@ function Breadcrumbs() {
 function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const navigate = useNavigate();
+  const router = useRouter();
   useEffect(() => { const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === "k") { e.preventDefault(); setOpen((o) => !o); } }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, []);
   const res = useQuery({ queryKey: ["search", q], queryFn: () => api.search.query(q), enabled: q.trim().length > 1 });
   const icon = { MODEL: LineChart, TORT: BookOpen, FIRM: Building2 };
@@ -48,7 +48,7 @@ function GlobalSearch() {
         <CommandList>
           <CommandEmpty>{q.trim().length < 2 ? "Type at least 2 characters." : res.isLoading ? "Searching…" : "No results you have access to."}</CommandEmpty>
           {(["MODEL", "TORT", "FIRM"] as const).map((k) => { const items = res.data?.filter((r) => r.kind === k) ?? []; if (!items.length) return null; const I = icon[k];
-            return <CommandGroup key={k} heading={{ MODEL: "Models", TORT: "Torts", FIRM: "Handling law firms" }[k]}>{items.map((r) => <CommandItem key={r.id} value={r.id} onSelect={() => { setOpen(false); navigate({ to: r.to }); }}><I className="mr-2 h-4 w-4" /><div><div>{r.title}</div><div className="text-xs text-muted-foreground">{r.subtitle}</div></div></CommandItem>)}</CommandGroup>; })}
+            return <CommandGroup key={k} heading={{ MODEL: "Models", TORT: "Torts", FIRM: "Handling law firms" }[k]}>{items.map((r) => <CommandItem key={r.id} value={r.id} onSelect={() => { setOpen(false); router.history.push(r.to); }}><I className="mr-2 h-4 w-4" /><div><div>{r.title}</div><div className="text-xs text-muted-foreground">{r.subtitle}</div></div></CommandItem>)}</CommandGroup>; })}
         </CommandList>
       </CommandDialog>
     </>
@@ -57,7 +57,7 @@ function GlobalSearch() {
 
 function Notifications() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
+  const router = useRouter();
   const q = useQuery({ queryKey: ["notifications"], queryFn: () => api.notifications.list(), refetchInterval: 30_000 });
   const read = useMutation({ mutationFn: (id: string) => api.notifications.markRead(id), onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
   const all = useMutation({ mutationFn: () => api.notifications.markAllRead(), onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
@@ -70,7 +70,7 @@ function Notifications() {
         <div className="max-h-96 overflow-y-auto">
           {!q.data?.length && <div className="px-4 py-8 text-center text-sm text-muted-foreground">You're all caught up.</div>}
           {q.data?.map((n) => (
-            <button key={n.id} onClick={() => { read.mutate(n.id); if (n.link) navigate({ to: n.link }); }} className={cn("flex w-full gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted", !n.read && "bg-accent/40")}>
+            <button key={n.id} onClick={() => { read.mutate(n.id); if (n.link) router.history.push(n.link); }} className={cn("flex w-full gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted", !n.read && "bg-accent/40")}>
               <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-teal")} />
               <span className="min-w-0"><span className="block text-sm font-medium">{n.title}</span><span className="block text-xs text-muted-foreground">{n.body}</span><span className="mt-1 block text-[11px] text-muted-foreground">{ago(n.createdAt)}</span></span>
             </button>

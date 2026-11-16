@@ -45,7 +45,7 @@ export interface ProfileVersion { id: ID; profileId: ID; version: number; effect
 
 export type TierTableType = "TIERS" | "SEVERITY";
 export interface TierRow { id: ID; label: string; description: string; sharePct: number; settlementLow: number; settlementHigh: number }
-export interface TierTable { id: ID; profileId: ID; type: TierTableType; rows: TierRow[]; computed?: { runningTotals: number[]; weightedLow: number; weightedHigh: number; totalSharePct: number } }
+export interface TierTable { id: ID; profileId: ID; type: TierTableType; rows: TierRow[]; computed?: { runningTotals: number[]; rowWeighted: { low: number; high: number }[]; weightedLow: number; weightedHigh: number; totalSharePct: number } }
 
 export interface HistoricalRecord { id: ID; caseRef: string; settlement: number; daysToSettlement: number; filedOn?: ISODate }
 export interface ColumnMapping { settlement: string; daysToSettlement: string; caseRef?: string }

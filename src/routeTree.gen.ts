@@ -10,33 +10,332 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MfaRouteImport } from './routes/mfa'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ShellDashboardRouteImport } from './routes/_shell.dashboard'
+import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ShellFirmsIndexRouteImport } from './routes/_shell.firms.index'
+import { Route as ShellFirmsFirmIdRouteImport } from './routes/_shell.firms.$firmId'
+import { Route as ShellLibraryIndexRouteImport } from './routes/_shell.library.index'
+import { Route as ShellLibraryIntermediariesRouteImport } from './routes/_shell.library.intermediaries'
+import { Route as ShellLibraryNewRouteImport } from './routes/_shell.library.new'
+import { Route as ShellLibraryStagesRouteImport } from './routes/_shell.library.stages'
+import { Route as ShellModelsIndexRouteImport } from './routes/_shell.models.index'
+import { Route as ShellModelsNewRouteImport } from './routes/_shell.models.new'
+import { Route as ShellPublishedVersionIdRouteImport } from './routes/_shell.published.$versionId'
+import { Route as ShellLibraryTortIdIndexRouteImport } from './routes/_shell.library.$tortId.index'
+import { Route as ShellModelsModelIdIndexRouteImport } from './routes/_shell.models.$modelId.index'
+import { Route as ShellModelsModelIdCompareRouteImport } from './routes/_shell.models.$modelId.compare'
+import { Route as ShellModelsModelIdReallocateRouteImport } from './routes/_shell.models.$modelId.reallocate'
+import { Route as ShellModelsModelIdReviewRouteImport } from './routes/_shell.models.$modelId.review'
+import { Route as ShellModelsModelIdVersionsRouteImport } from './routes/_shell.models.$modelId.versions'
+import { Route as ShellLibraryTortIdProfilesProfileIdRouteImport } from './routes/_shell.library.$tortId.profiles.$profileId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShellRoute = ShellRouteImport.update({
+  id: '/_shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MfaRoute = MfaRouteImport.update({
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellDashboardRoute = ShellDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellProfileRoute = ShellProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => ShellRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellFirmsIndexRoute = ShellFirmsIndexRouteImport.update({
+  id: '/firms/',
+  path: '/firms/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellFirmsFirmIdRoute = ShellFirmsFirmIdRouteImport.update({
+  id: '/firms/$firmId',
+  path: '/firms/$firmId',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellLibraryIndexRoute = ShellLibraryIndexRouteImport.update({
+  id: '/library/',
+  path: '/library/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellLibraryIntermediariesRoute =
+  ShellLibraryIntermediariesRouteImport.update({
+    id: '/library/intermediaries',
+    path: '/library/intermediaries',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellLibraryNewRoute = ShellLibraryNewRouteImport.update({
+  id: '/library/new',
+  path: '/library/new',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellLibraryStagesRoute = ShellLibraryStagesRouteImport.update({
+  id: '/library/stages',
+  path: '/library/stages',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsIndexRoute = ShellModelsIndexRouteImport.update({
+  id: '/models/',
+  path: '/models/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsNewRoute = ShellModelsNewRouteImport.update({
+  id: '/models/new',
+  path: '/models/new',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPublishedVersionIdRoute = ShellPublishedVersionIdRouteImport.update({
+  id: '/published/$versionId',
+  path: '/published/$versionId',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellLibraryTortIdIndexRoute = ShellLibraryTortIdIndexRouteImport.update({
+  id: '/library/$tortId/',
+  path: '/library/$tortId/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsModelIdIndexRoute = ShellModelsModelIdIndexRouteImport.update({
+  id: '/models/$modelId/',
+  path: '/models/$modelId/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsModelIdCompareRoute =
+  ShellModelsModelIdCompareRouteImport.update({
+    id: '/models/$modelId/compare',
+    path: '/models/$modelId/compare',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellModelsModelIdReallocateRoute =
+  ShellModelsModelIdReallocateRouteImport.update({
+    id: '/models/$modelId/reallocate',
+    path: '/models/$modelId/reallocate',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellModelsModelIdReviewRoute =
+  ShellModelsModelIdReviewRouteImport.update({
+    id: '/models/$modelId/review',
+    path: '/models/$modelId/review',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellModelsModelIdVersionsRoute =
+  ShellModelsModelIdVersionsRouteImport.update({
+    id: '/models/$modelId/versions',
+    path: '/models/$modelId/versions',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellLibraryTortIdProfilesProfileIdRoute =
+  ShellLibraryTortIdProfilesProfileIdRouteImport.update({
+    id: '/library/$tortId/profiles/$profileId',
+    path: '/library/$tortId/profiles/$profileId',
+    getParentRoute: () => ShellRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/dashboard': typeof ShellDashboardRoute
+  '/profile': typeof ShellProfileRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/firms/$firmId': typeof ShellFirmsFirmIdRoute
+  '/library/intermediaries': typeof ShellLibraryIntermediariesRoute
+  '/library/new': typeof ShellLibraryNewRoute
+  '/library/stages': typeof ShellLibraryStagesRoute
+  '/models/new': typeof ShellModelsNewRoute
+  '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/firms/': typeof ShellFirmsIndexRoute
+  '/library/': typeof ShellLibraryIndexRoute
+  '/models/': typeof ShellModelsIndexRoute
+  '/models/$modelId/compare': typeof ShellModelsModelIdCompareRoute
+  '/models/$modelId/reallocate': typeof ShellModelsModelIdReallocateRoute
+  '/models/$modelId/review': typeof ShellModelsModelIdReviewRoute
+  '/models/$modelId/versions': typeof ShellModelsModelIdVersionsRoute
+  '/library/$tortId/': typeof ShellLibraryTortIdIndexRoute
+  '/models/$modelId/': typeof ShellModelsModelIdIndexRoute
+  '/library/$tortId/profiles/$profileId': typeof ShellLibraryTortIdProfilesProfileIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/dashboard': typeof ShellDashboardRoute
+  '/profile': typeof ShellProfileRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/firms/$firmId': typeof ShellFirmsFirmIdRoute
+  '/library/intermediaries': typeof ShellLibraryIntermediariesRoute
+  '/library/new': typeof ShellLibraryNewRoute
+  '/library/stages': typeof ShellLibraryStagesRoute
+  '/models/new': typeof ShellModelsNewRoute
+  '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/firms': typeof ShellFirmsIndexRoute
+  '/library': typeof ShellLibraryIndexRoute
+  '/models': typeof ShellModelsIndexRoute
+  '/models/$modelId/compare': typeof ShellModelsModelIdCompareRoute
+  '/models/$modelId/reallocate': typeof ShellModelsModelIdReallocateRoute
+  '/models/$modelId/review': typeof ShellModelsModelIdReviewRoute
+  '/models/$modelId/versions': typeof ShellModelsModelIdVersionsRoute
+  '/library/$tortId': typeof ShellLibraryTortIdIndexRoute
+  '/models/$modelId': typeof ShellModelsModelIdIndexRoute
+  '/library/$tortId/profiles/$profileId': typeof ShellLibraryTortIdProfilesProfileIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_shell': typeof ShellRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_shell/dashboard': typeof ShellDashboardRoute
+  '/_shell/profile': typeof ShellProfileRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/_shell/firms/$firmId': typeof ShellFirmsFirmIdRoute
+  '/_shell/library/intermediaries': typeof ShellLibraryIntermediariesRoute
+  '/_shell/library/new': typeof ShellLibraryNewRoute
+  '/_shell/library/stages': typeof ShellLibraryStagesRoute
+  '/_shell/models/new': typeof ShellModelsNewRoute
+  '/_shell/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/_shell/firms/': typeof ShellFirmsIndexRoute
+  '/_shell/library/': typeof ShellLibraryIndexRoute
+  '/_shell/models/': typeof ShellModelsIndexRoute
+  '/_shell/models/$modelId/compare': typeof ShellModelsModelIdCompareRoute
+  '/_shell/models/$modelId/reallocate': typeof ShellModelsModelIdReallocateRoute
+  '/_shell/models/$modelId/review': typeof ShellModelsModelIdReviewRoute
+  '/_shell/models/$modelId/versions': typeof ShellModelsModelIdVersionsRoute
+  '/_shell/library/$tortId/': typeof ShellLibraryTortIdIndexRoute
+  '/_shell/models/$modelId/': typeof ShellModelsModelIdIndexRoute
+  '/_shell/library/$tortId/profiles/$profileId': typeof ShellLibraryTortIdProfilesProfileIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/forgot-password'
+    | '/login'
+    | '/mfa'
+    | '/reset-password'
+    | '/dashboard'
+    | '/profile'
+    | '/invite/$token'
+    | '/firms/$firmId'
+    | '/library/intermediaries'
+    | '/library/new'
+    | '/library/stages'
+    | '/models/new'
+    | '/published/$versionId'
+    | '/firms/'
+    | '/library/'
+    | '/models/'
+    | '/models/$modelId/compare'
+    | '/models/$modelId/reallocate'
+    | '/models/$modelId/review'
+    | '/models/$modelId/versions'
+    | '/library/$tortId/'
+    | '/models/$modelId/'
+    | '/library/$tortId/profiles/$profileId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/forgot-password'
+    | '/login'
+    | '/mfa'
+    | '/reset-password'
+    | '/dashboard'
+    | '/profile'
+    | '/invite/$token'
+    | '/firms/$firmId'
+    | '/library/intermediaries'
+    | '/library/new'
+    | '/library/stages'
+    | '/models/new'
+    | '/published/$versionId'
+    | '/firms'
+    | '/library'
+    | '/models'
+    | '/models/$modelId/compare'
+    | '/models/$modelId/reallocate'
+    | '/models/$modelId/review'
+    | '/models/$modelId/versions'
+    | '/library/$tortId'
+    | '/models/$modelId'
+    | '/library/$tortId/profiles/$profileId'
+  id:
+    | '__root__'
+    | '/'
+    | '/_shell'
+    | '/forgot-password'
+    | '/login'
+    | '/mfa'
+    | '/reset-password'
+    | '/_shell/dashboard'
+    | '/_shell/profile'
+    | '/invite/$token'
+    | '/_shell/firms/$firmId'
+    | '/_shell/library/intermediaries'
+    | '/_shell/library/new'
+    | '/_shell/library/stages'
+    | '/_shell/models/new'
+    | '/_shell/published/$versionId'
+    | '/_shell/firms/'
+    | '/_shell/library/'
+    | '/_shell/models/'
+    | '/_shell/models/$modelId/compare'
+    | '/_shell/models/$modelId/reallocate'
+    | '/_shell/models/$modelId/review'
+    | '/_shell/models/$modelId/versions'
+    | '/_shell/library/$tortId/'
+    | '/_shell/models/$modelId/'
+    | '/_shell/library/$tortId/profiles/$profileId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ShellRoute: typeof ShellRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  MfaRoute: typeof MfaRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +347,230 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_shell': {
+      id: '/_shell'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ShellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mfa': {
+      id: '/mfa'
+      path: '/mfa'
+      fullPath: '/mfa'
+      preLoaderRoute: typeof MfaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/dashboard': {
+      id: '/_shell/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof ShellDashboardRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/profile': {
+      id: '/_shell/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ShellProfileRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/firms/': {
+      id: '/_shell/firms/'
+      path: '/firms'
+      fullPath: '/firms/'
+      preLoaderRoute: typeof ShellFirmsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/firms/$firmId': {
+      id: '/_shell/firms/$firmId'
+      path: '/firms/$firmId'
+      fullPath: '/firms/$firmId'
+      preLoaderRoute: typeof ShellFirmsFirmIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/': {
+      id: '/_shell/library/'
+      path: '/library'
+      fullPath: '/library/'
+      preLoaderRoute: typeof ShellLibraryIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/intermediaries': {
+      id: '/_shell/library/intermediaries'
+      path: '/library/intermediaries'
+      fullPath: '/library/intermediaries'
+      preLoaderRoute: typeof ShellLibraryIntermediariesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/new': {
+      id: '/_shell/library/new'
+      path: '/library/new'
+      fullPath: '/library/new'
+      preLoaderRoute: typeof ShellLibraryNewRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/stages': {
+      id: '/_shell/library/stages'
+      path: '/library/stages'
+      fullPath: '/library/stages'
+      preLoaderRoute: typeof ShellLibraryStagesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/': {
+      id: '/_shell/models/'
+      path: '/models'
+      fullPath: '/models/'
+      preLoaderRoute: typeof ShellModelsIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/new': {
+      id: '/_shell/models/new'
+      path: '/models/new'
+      fullPath: '/models/new'
+      preLoaderRoute: typeof ShellModelsNewRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/published/$versionId': {
+      id: '/_shell/published/$versionId'
+      path: '/published/$versionId'
+      fullPath: '/published/$versionId'
+      preLoaderRoute: typeof ShellPublishedVersionIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/$tortId/': {
+      id: '/_shell/library/$tortId/'
+      path: '/library/$tortId'
+      fullPath: '/library/$tortId/'
+      preLoaderRoute: typeof ShellLibraryTortIdIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/$modelId/': {
+      id: '/_shell/models/$modelId/'
+      path: '/models/$modelId'
+      fullPath: '/models/$modelId/'
+      preLoaderRoute: typeof ShellModelsModelIdIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/$modelId/compare': {
+      id: '/_shell/models/$modelId/compare'
+      path: '/models/$modelId/compare'
+      fullPath: '/models/$modelId/compare'
+      preLoaderRoute: typeof ShellModelsModelIdCompareRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/$modelId/reallocate': {
+      id: '/_shell/models/$modelId/reallocate'
+      path: '/models/$modelId/reallocate'
+      fullPath: '/models/$modelId/reallocate'
+      preLoaderRoute: typeof ShellModelsModelIdReallocateRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/$modelId/review': {
+      id: '/_shell/models/$modelId/review'
+      path: '/models/$modelId/review'
+      fullPath: '/models/$modelId/review'
+      preLoaderRoute: typeof ShellModelsModelIdReviewRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models/$modelId/versions': {
+      id: '/_shell/models/$modelId/versions'
+      path: '/models/$modelId/versions'
+      fullPath: '/models/$modelId/versions'
+      preLoaderRoute: typeof ShellModelsModelIdVersionsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/library/$tortId/profiles/$profileId': {
+      id: '/_shell/library/$tortId/profiles/$profileId'
+      path: '/library/$tortId/profiles/$profileId'
+      fullPath: '/library/$tortId/profiles/$profileId'
+      preLoaderRoute: typeof ShellLibraryTortIdProfilesProfileIdRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
+interface ShellRouteChildren {
+  ShellDashboardRoute: typeof ShellDashboardRoute
+  ShellProfileRoute: typeof ShellProfileRoute
+  ShellFirmsFirmIdRoute: typeof ShellFirmsFirmIdRoute
+  ShellLibraryIntermediariesRoute: typeof ShellLibraryIntermediariesRoute
+  ShellLibraryNewRoute: typeof ShellLibraryNewRoute
+  ShellLibraryStagesRoute: typeof ShellLibraryStagesRoute
+  ShellModelsNewRoute: typeof ShellModelsNewRoute
+  ShellPublishedVersionIdRoute: typeof ShellPublishedVersionIdRoute
+  ShellFirmsIndexRoute: typeof ShellFirmsIndexRoute
+  ShellLibraryIndexRoute: typeof ShellLibraryIndexRoute
+  ShellModelsIndexRoute: typeof ShellModelsIndexRoute
+  ShellModelsModelIdCompareRoute: typeof ShellModelsModelIdCompareRoute
+  ShellModelsModelIdReallocateRoute: typeof ShellModelsModelIdReallocateRoute
+  ShellModelsModelIdReviewRoute: typeof ShellModelsModelIdReviewRoute
+  ShellModelsModelIdVersionsRoute: typeof ShellModelsModelIdVersionsRoute
+  ShellLibraryTortIdIndexRoute: typeof ShellLibraryTortIdIndexRoute
+  ShellModelsModelIdIndexRoute: typeof ShellModelsModelIdIndexRoute
+  ShellLibraryTortIdProfilesProfileIdRoute: typeof ShellLibraryTortIdProfilesProfileIdRoute
+}
+
+const ShellRouteChildren: ShellRouteChildren = {
+  ShellDashboardRoute: ShellDashboardRoute,
+  ShellProfileRoute: ShellProfileRoute,
+  ShellFirmsFirmIdRoute: ShellFirmsFirmIdRoute,
+  ShellLibraryIntermediariesRoute: ShellLibraryIntermediariesRoute,
+  ShellLibraryNewRoute: ShellLibraryNewRoute,
+  ShellLibraryStagesRoute: ShellLibraryStagesRoute,
+  ShellModelsNewRoute: ShellModelsNewRoute,
+  ShellPublishedVersionIdRoute: ShellPublishedVersionIdRoute,
+  ShellFirmsIndexRoute: ShellFirmsIndexRoute,
+  ShellLibraryIndexRoute: ShellLibraryIndexRoute,
+  ShellModelsIndexRoute: ShellModelsIndexRoute,
+  ShellModelsModelIdCompareRoute: ShellModelsModelIdCompareRoute,
+  ShellModelsModelIdReallocateRoute: ShellModelsModelIdReallocateRoute,
+  ShellModelsModelIdReviewRoute: ShellModelsModelIdReviewRoute,
+  ShellModelsModelIdVersionsRoute: ShellModelsModelIdVersionsRoute,
+  ShellLibraryTortIdIndexRoute: ShellLibraryTortIdIndexRoute,
+  ShellModelsModelIdIndexRoute: ShellModelsModelIdIndexRoute,
+  ShellLibraryTortIdProfilesProfileIdRoute:
+    ShellLibraryTortIdProfilesProfileIdRoute,
+}
+
+const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ShellRoute: ShellRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  MfaRoute: MfaRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
