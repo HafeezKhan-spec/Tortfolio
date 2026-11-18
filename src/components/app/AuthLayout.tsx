@@ -1,4 +1,5 @@
 import camgLogo from "@/assets/camg_logo.jpg.asset.json";
+import { BrandMark } from "@/components/app/BrandMark";
 import { useMemo, type ReactNode, type CSSProperties } from "react";
 
 const HEX_W = 56, HEX_H = 64;
@@ -55,7 +56,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <div className="auth-glow pointer-events-none absolute inset-0 transition-[background] duration-300" />
       <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-6 py-10 lg:grid-cols-[1.15fr_1fr] lg:px-12">
         <section>
-          <div className="fade-up flex items-center gap-4"><div className="rounded-lg bg-card-foreground px-3 py-2 shadow-lg"><img src={camgLogo.url} alt="Consumer Attorney Marketing Group" className="h-9 w-auto" /></div><span className="font-display text-lg font-semibold">Tortfolio</span></div>
+          <BrandMark size="lg" className="fade-up" />
           <h2 className="fade-up mt-10 max-w-xl font-display text-4xl font-bold leading-[1.05] tracking-tight lg:text-6xl" style={{ animationDelay: "0.15s" } as CSSProperties}>
             Every tort. Every model. One clear line to <span className="text-primary">MOIC</span>.
           </h2>
@@ -72,7 +73,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           </div>
         </section>
       </div>
-      <p className="absolute bottom-4 left-6 z-10 text-xs text-muted-foreground lg:left-12">Access by invitation only.</p>
+      <div className="absolute inset-x-6 bottom-4 z-10 flex items-center justify-between text-xs text-muted-foreground lg:inset-x-12"><span>Access by invitation only.</span><span className="flex items-center gap-2">Powered by<span className="rounded bg-card-foreground px-1.5 py-0.5"><img src={camgLogo.url} alt="CAMG" className="h-4 w-auto" /></span></span></div>
     </div>
   );
 }

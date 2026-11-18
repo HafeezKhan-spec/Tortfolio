@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tortfolio – CAMG investment planning" },
+      { title: "Tortfolio | CAMG" },
       { name: "description", content: "Tortfolio: mass tort library, investment model builder and publishing for CAMG." },
       { name: "author", content: "CAMG" },
-      { property: "og:title", content: "Tortfolio – CAMG investment planning" },
+      { property: "og:title", content: "Tortfolio | CAMG" },
       { property: "og:description", content: "Mass tort library, investment model builder and publishing for CAMG." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

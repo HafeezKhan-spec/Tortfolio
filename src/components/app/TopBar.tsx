@@ -25,7 +25,7 @@ function Breadcrumbs() {
         const href = "/" + parts.slice(0, i + 1).join("/");
         const label = LABELS[p] ?? (/\d/.test(p) || p.length > 14 ? "Detail" : p.replace(/_/g, " "));
         const last = i === parts.length - 1;
-        return <span key={href} className="flex items-center gap-1.5 truncate">{i > 0 && <span className="text-muted-foreground/50">/</span>}{last ? <span className="font-semibold text-foreground">{label}</span> : <a href={href} className="text-muted-foreground hover:text-foreground">{label}</a>}</span>;
+        return <span key={href} className="flex items-center gap-1.5 truncate">{i > 0 && <span className="text-muted-foreground/40">›</span>}{last ? <span className="font-semibold text-foreground">{label}</span> : <a href={href} className="text-muted-foreground hover:text-foreground">{label}</a>}</span>;
       })}
     </nav>
   );
@@ -40,8 +40,8 @@ function GlobalSearch() {
   const icon = { MODEL: LineChart, TORT: BookOpen, FIRM: Building2 };
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex h-9 w-64 items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground hover:border-ring/50">
-        <Search className="h-4 w-4" />Search models, torts, firms<kbd className="ml-auto rounded border px-1 font-mono text-[10px]">⌘K</kbd>
+      <button onClick={() => setOpen(true)} className="flex h-9 w-72 items-center gap-2 rounded-lg border bg-muted/60 px-3 text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:bg-card">
+        <Search className="h-4 w-4" />Search models, torts, firms<kbd className="ml-auto rounded border bg-card px-1.5 py-0.5 font-mono text-[10px] shadow-sm">⌘K</kbd>
       </button>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Search models, torts and handling firms…" value={q} onValueChange={setQ} />
@@ -90,15 +90,15 @@ export function TopBar() {
   const initials = session.user.name.split(" ").map((p) => p[0]).join("");
   const switchTo = async (id: string) => { const s = await api.auth.devSignInAs!(id); qc.clear(); setSession(s); navigate({ to: "/dashboard" }); };
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/80 px-4 shadow-[0_1px_0_0_var(--border)] backdrop-blur-xl">
       <SidebarTrigger />
       <div className="min-w-0 flex-1"><Breadcrumbs /></div>
       <GlobalSearch />
       <Notifications />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-muted">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{initials}</span>
+          <button className="flex items-center gap-2 rounded-full border bg-card py-1 pl-1 pr-2 shadow-sm hover:bg-muted">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-sidebar text-xs font-semibold text-sidebar-primary ring-2 ring-primary/40">{initials}</span>
             <span className="hidden text-left leading-tight lg:block"><span className="block text-sm font-medium">{session.user.name}</span><span className="block text-[11px] text-muted-foreground">{session.organisation.name} · {session.roles.map((r) => r.name).join(", ")}</span></span>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </button>

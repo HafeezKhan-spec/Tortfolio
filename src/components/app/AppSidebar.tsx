@@ -3,7 +3,7 @@ import { Bot, BookOpen, Building2, FileClock, LayoutDashboard, LineChart, Messag
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { useAuthed } from "@/lib/session";
 import camgLogo from "@/assets/camg_logo.jpg.asset.json";
-import camgMark from "@/assets/camg_mark.png.asset.json";
+import { BrandIcon, BrandMark } from "@/components/app/BrandMark";
 
 const MAIN = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, perm: null },
@@ -26,36 +26,29 @@ export function AppSidebar() {
     ...(can("audit:read") ? [{ title: "Audit Log", url: "/audit", icon: FileClock }] : []),
   ];
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="sidebar-hex">
       <SidebarHeader className="border-b border-sidebar-border">
-        {state === "expanded" ? (
-          <div className="px-1 py-1.5">
-            <div className="rounded-md bg-card px-2 py-1.5"><img src={camgLogo.url} alt="Consumer Attorney Marketing Group" className="h-8 w-auto" /></div>
-            <div className="mt-2 font-display text-sm font-semibold text-sidebar-accent-foreground">Tortfolio <span className="font-normal text-sidebar-foreground/70">by CAMG</span></div>
-          </div>
-        ) : (
-          <img src={camgMark.url} alt="CAMG" className="mx-auto h-8 w-8 object-contain" />
-        )}
+        {state === "expanded" ? <BrandMark size="sm" className="px-1 py-2 text-sidebar-accent-foreground" /> : <BrandIcon className="mx-auto my-1 h-8 w-8" />}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/50">Workspace</SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu>
             {MAIN.filter((i) => !i.perm || can(i.perm)).map((i) => (
-              <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={active(i.url)} tooltip={i.title}><Link to={i.url}><i.icon /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>
+              <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={active(i.url)} tooltip={i.title} className="nav-item ml-1"><Link to={i.url}><i.icon /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>
             ))}
           </SidebarMenu></SidebarGroupContent>
         </SidebarGroup>
         {admin.length > 0 && (
           <SidebarGroup>
-            <SidebarGroupLabel>Administration</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/50">Administration</SidebarGroupLabel>
             <SidebarGroupContent><SidebarMenu>
-              {admin.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={active(i.url)} tooltip={i.title}><Link to={i.url}><i.icon /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
+              {admin.map((i) => <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={active(i.url)} tooltip={i.title} className="nav-item ml-1"><Link to={i.url}><i.icon /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
             </SidebarMenu></SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
-      {state === "expanded" && <SidebarFooter className="border-t border-sidebar-border px-3 py-2 text-[11px] text-sidebar-foreground/60">{session.organisation.name} · Phase 1</SidebarFooter>}
+      {state === "expanded" && <SidebarFooter className="border-t border-sidebar-border px-3 py-3"><div className="flex items-center justify-between gap-2"><span className="rounded bg-sidebar-accent-foreground px-1.5 py-1"><img src={camgLogo.url} alt="CAMG" className="h-5 w-auto" /></span><span className="text-[10px] uppercase tracking-wider text-sidebar-foreground/50">{session.organisation.name} · Phase 1</span></div></SidebarFooter>}
     </Sidebar>
   );
 }

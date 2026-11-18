@@ -190,3 +190,25 @@
 @media (prefers-reduced-motion: reduce) {
   .hex-pulse, .fade-up, .draw-line { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }
+
+/* Internal app polish */
+:root {
+  --shadow-panel: 0 1px 2px oklch(0.2 0 0 / 5%), 0 4px 16px -6px oklch(0.2 0 0 / 8%);
+  --background: oklch(0.982 0.002 100);
+}
+@theme inline { --shadow-panel: var(--shadow-panel); }
+@utility shadow-panel { box-shadow: var(--shadow-panel); }
+@utility sidebar-hex {
+  & [data-sidebar="sidebar"] {
+    background-image:
+      linear-gradient(180deg, transparent, var(--sidebar) 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8z M14 32v17' fill='none' stroke='%23ffffff' stroke-opacity='0.04'/%3E%3C/svg%3E");
+  }
+}
+@utility nav-item {
+  position: relative;
+  &[data-active="true"] { background: color-mix(in oklab, var(--sidebar-primary) 14%, transparent); color: var(--sidebar-accent-foreground); font-weight: 600; }
+  &[data-active="true"]::before { content: ""; position: absolute; left: -5px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--sidebar-primary); }
+  &[data-active="true"] svg { color: var(--sidebar-primary); }
+}
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--muted-foreground); }
