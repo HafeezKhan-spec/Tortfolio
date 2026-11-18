@@ -2,6 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Bot, BookOpen, Building2, FileClock, LayoutDashboard, LineChart, MessageSquare, ShieldCheck } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { useAuthed } from "@/lib/session";
+import camgLogo from "@/assets/camg_logo.jpg.asset.json";
+import camgMark from "@/assets/camg_mark.png.asset.json";
 
 const MAIN = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, perm: null },
@@ -26,10 +28,14 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
-        <div className="flex items-center gap-2 px-1 py-1.5">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-sidebar-primary font-mono text-sm font-bold text-sidebar-primary-foreground">T</div>
-          {state === "expanded" && <div className="leading-tight"><div className="text-sm font-semibold text-sidebar-accent-foreground">Tortfolio</div><div className="text-[11px] text-sidebar-foreground/70">CAMG investment planning</div></div>}
-        </div>
+        {state === "expanded" ? (
+          <div className="px-1 py-1.5">
+            <div className="rounded-md bg-card px-2 py-1.5"><img src={camgLogo.url} alt="Consumer Attorney Marketing Group" className="h-8 w-auto" /></div>
+            <div className="mt-2 font-display text-sm font-semibold text-sidebar-accent-foreground">Tortfolio <span className="font-normal text-sidebar-foreground/70">by CAMG</span></div>
+          </div>
+        ) : (
+          <img src={camgMark.url} alt="CAMG" className="mx-auto h-8 w-8 object-contain" />
+        )}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

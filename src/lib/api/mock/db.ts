@@ -64,7 +64,7 @@ function seed(): DB {
     { id: "u_firm", name: "Grace Mercer", email: "grace@mercervale.example", orgId: "org_lf1", roleIds: ["role_firm_admin"], status: "ACTIVE", lastLoginAt: d(3), mfaEnabled: false },
     { id: "u_firm2", name: "Sam Okafor", email: "sam@okaforreyes.example", orgId: "org_lf2", roleIds: ["role_firm_user"], status: "ACTIVE", lastLoginAt: d(12), mfaEnabled: false },
   ];
-  const settings: T.SystemSettings = { appName: "Tortfolio", primaryColor: "#1f2f4f", accentColor: "#2f8a8f", reviewPeriodDays: 90, historicalBandPct: 10, standardFootnotes: [
+  const settings: T.SystemSettings = { appName: "Tortfolio", primaryColor: "#3a3a3a", accentColor: "#7bc130", reviewPeriodDays: 90, historicalBandPct: 10, standardFootnotes: [
     "Costs include CAMG contracting and contact centre charges.", "Costs and demand evolve weekly.", "Pricing is based on standard leadership criteria.",
     "All torts include signed retainers with ID verification and medical release forms as needed.", "Settlement portion ranges from 33% to 50%."] };
   const firms: T.HandlingFirm[] = [
