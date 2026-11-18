@@ -183,6 +183,12 @@ export const mockServices: Services = {
       i.tortIds.forEach((tid, idx) => { const p = db.profiles.find((x) => x.tortId === tid && x.kind === "GENERIC") ?? db.profiles.find((x) => x.tortId === tid); if (p) db.lines.push(newLineFromProfile(vid, idx + 1, p)); });
       const m: T.Model = { id, name: i.name, funderOrgId: funder?.id, funderName: funder?.name, totalBudget: i.totalBudget, latestVersionId: vid, latestVersion: 1, latestStatus: "DRAFT", moicLow: 0, moicHigh: 0, tortIds: i.tortIds, createdAt: now(), updatedAt: now() };
       db.models.push(m); audit("CREATE", "Model", id, undefined, { name: i.name }); return hydrateModel(m); },
+    async update(id, i) { need("model:edit"); const db = getDb(); const m = db.models.find((x) => x.id === id); if (!m) throw new ApiError(404, "Model not found");
+      if (i.name !== undefined && !i.name.trim()) throw new ApiError(422, "Name required", [{ field: "name", message: "Model name is required" }]);
+      const before = { name: m.name, funderOrgId: m.funderOrgId };
+      if (i.name !== undefined) m.name = i.name.trim();
+      if (i.funderOrgId !== undefined) { const f = db.orgs.find((o) => o.id === i.funderOrgId); m.funderOrgId = f?.id; m.funderName = f?.name; }
+      m.updatedAt = now(); audit("UPDATE", "Model", id, before, { name: m.name, funderOrgId: m.funderOrgId }); return hydrateModel(m); },
     async duplicate(i) { need("model:create"); const db = getDb(); const src = version(i.sourceVersionId); const srcModel = db.models.find((m) => m.id === src.modelId)!;
       const m = await this.create({ name: i.name, funderOrgId: i.funderOrgId, totalBudget: src.totalBudget, tortIds: [] });
       const v = version(m.latestVersionId); v.type = "DUPLICATE"; v.label = `Duplicated from ${srcModel.name} v${src.number}`; v.footnotes = [...src.footnotes];

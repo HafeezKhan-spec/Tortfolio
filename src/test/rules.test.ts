@@ -27,3 +27,12 @@ describe("Phase 1 rules", () => {
     expect(isReviewOverdue("2026-08-20T00:00:00Z", now)).toBe(false);
   });
 });
+
+import { editActionFor } from "@/lib/rules";
+describe("edit model action", () => {
+  it("draft versions edit details in place", () => expect(editActionFor({ status: "DRAFT", isLatest: true, canEdit: true }).kind).toBe("details"));
+  it("published latest version creates a revision", () => expect(editActionFor({ status: "PUBLISHED", isLatest: true, canEdit: true }).kind).toBe("revision"));
+  it("in-review version is blocked", () => expect(editActionFor({ status: "IN_REVIEW", isLatest: true, canEdit: true }).kind).toBe("blocked"));
+  it("existing draft is continued, not duplicated", () => expect(editActionFor({ status: "PUBLISHED", isLatest: false, canEdit: true, openDraft: { id: "v2", number: 2, status: "DRAFT" } })).toEqual({ kind: "continue", versionId: "v2", number: 2 }));
+  it("users without edit rights get no action", () => expect(editActionFor({ status: "PUBLISHED", isLatest: true, canEdit: false }).kind).toBe("none"));
+});

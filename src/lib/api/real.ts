@@ -24,7 +24,7 @@ export const realServices: Services = {
   systemSettings: { get: () => http.get("/settings"), update: (i) => http.patch("/settings", i) },
   audit: { list: (f) => http.get("/audit", f) },
   dashboard: { get: () => http.get("/dashboard") },
-  models: { list: (f) => http.get("/models", f), get: (id) => http.get(`/models/${id}`), create: (i) => http.post("/models", i), duplicate: (i) => http.post("/models/duplicate", i) },
+  models: { list: (f) => http.get("/models", f), get: (id) => http.get(`/models/${id}`), create: (i) => http.post("/models", i), update: (id, i) => http.patch(`/models/${id}`, i), duplicate: (i) => http.post("/models/duplicate", i) },
   modelVersions: {
     list: (m) => http.get(`/models/${m}/versions`), get: (v) => http.get(`/versions/${v}`), update: (v, i) => http.patch(`/versions/${v}`, i),
     createRevision: (m, from) => http.post(`/models/${m}/versions`, { fromVersionId: from, type: "REVISION" }),

@@ -26,6 +26,7 @@ export interface ModelsService {
   list(f?: { q?: string; funderOrgId?: string; tortId?: string; status?: string; from?: string; to?: string }): Promise<T.Model[]>;
   get(id: T.ID): Promise<T.Model>;
   create(i: { name: string; funderOrgId?: T.ID; totalBudget: number; tortIds: T.ID[] }): Promise<T.Model>;
+  update(id: T.ID, i: { name?: string; funderOrgId?: T.ID | null }): Promise<T.Model>;
   duplicate(i: { sourceVersionId: T.ID; name: string; funderOrgId?: T.ID; refreshFromLibrary: boolean }): Promise<T.Model>;
 }
 export interface ModelVersionsService {

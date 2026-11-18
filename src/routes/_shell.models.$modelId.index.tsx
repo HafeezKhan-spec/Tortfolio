@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ButtonHTMLAttributes } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, GitBranch, History, Layers, Loader2, Plus, RefreshCw, Send, Shuffle, Trash2, Unlink, X } from "lucide-react";
+import { Pencil, AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, GitBranch, History, Layers, Loader2, Plus, RefreshCw, Send, Shuffle, Trash2, Unlink, X } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorState, Field, Loading, NativeSelect, Panel, ReadOnlyBanner, StatusBadge, errMsg } from "@/components/app/common";
 import { CommentsBox } from "@/components/app/CommentsBox";
@@ -14,7 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { api, ApiError } from "@/lib/api";
-import { isVersionEditable } from "@/lib/rules";
+import { editActionFor, isVersionEditable } from "@/lib/rules";
+import { EditModelDetailsDialog } from "@/components/app/EditModelDetailsDialog";
 import { useAuthed } from "@/lib/session";
 import { cases, dateTime, money, moic, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ function BuilderBody({ modelId, versionId, versions }: { modelId: string; versio
   const [groupOpen, setGroupOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [remote, setRemote] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const editable = !!version.data && isVersionEditable(version.data.status) && can("model:edit");
   const refreshAll = () => Promise.all([qc.invalidateQueries({ queryKey: ["lines", versionId] }), qc.invalidateQueries({ queryKey: ["calc", versionId] }), qc.invalidateQueries({ queryKey: ["version", versionId] }), qc.invalidateQueries({ queryKey: ["model", modelId] })]);
@@ -87,6 +89,19 @@ function BuilderBody({ modelId, versionId, versions }: { modelId: string; versio
   const sel = ls.find((l) => l.id === selected);
   const ov = (l: ModelLine, f: OverridableField) => l.overrides.find((o) => o.field === f);
   const isLatest = ver.id === m.latestVersionId;
+  const open = versions.find((x) => x.status === "DRAFT" || x.status === "IN_REVIEW");
+  const ea = editActionFor({ status: ver.status, isLatest, canEdit: can("model:edit"), openDraft: open && open.id !== ver.id ? { id: open.id, number: open.number, status: open.status } : null });
+  const goV = (id: string) => navigate({ to: "/models/$modelId", params: { modelId }, search: { v: id } });
+  const editBtn = (size: "sm" | "default" = "sm") => {
+    switch (ea.kind) {
+      case "details": return <Button size={size} variant="outline" onClick={() => setDetailsOpen(true)}><Pencil className="mr-1.5 h-4 w-4" />Edit details</Button>;
+      case "revision": return <Button size={size} onClick={() => workflow.mutate("revision")} disabled={workflow.isPending}><Pencil className="mr-1.5 h-4 w-4" />Edit model</Button>;
+      case "continue": return <Button size={size} onClick={() => goV(ea.versionId)}><Pencil className="mr-1.5 h-4 w-4" />Continue editing draft v{ea.number}</Button>;
+      case "latest": return <Button size={size} onClick={() => goV(m.latestVersionId)}><Pencil className="mr-1.5 h-4 w-4" />Edit latest version</Button>;
+      case "blocked": return <span title={ea.reason}><Button size={size} disabled><Pencil className="mr-1.5 h-4 w-4" />Edit model</Button></span>;
+      default: return null;
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -106,11 +121,12 @@ function BuilderBody({ modelId, versionId, versions }: { modelId: string; versio
           {can("model:reallocate") && <Button variant="outline" size="sm" asChild><Link to="/models/$modelId/reallocate" params={{ modelId }}><Shuffle className="mr-1.5 h-4 w-4" />Reallocate</Link></Button>}
           {(ver.status === "IN_REVIEW" || ver.status === "APPROVED" || ver.status === "PUBLISHED") && (can("model:approve") || can("model:publish")) && <Button variant="outline" size="sm" asChild><Link to="/models/$modelId/review" params={{ modelId }} search={{ v: ver.id }}>Review & publish</Link></Button>}
           {editable && can("model:submit") && <Button size="sm" onClick={() => workflow.mutate("submit")} disabled={workflow.isPending || !ls.length}><Send className="mr-1.5 h-4 w-4" />Submit for review</Button>}
-          {!editable && isLatest && can("model:edit") && (ver.status === "APPROVED" || ver.status === "PUBLISHED") && <Button size="sm" onClick={() => workflow.mutate("revision")} disabled={workflow.isPending}><GitBranch className="mr-1.5 h-4 w-4" />Create revision</Button>}
+          {editBtn()}
         </div>
       </div>
 
-      {!editable && <ReadOnlyBanner>{ver.status === "DRAFT" ? "You have read-only access to this draft." : `Version ${ver.number} is ${ver.status.replace("_", " ").toLowerCase()} and read-only. Changes require a new version.`}</ReadOnlyBanner>}
+      {!editable && <ReadOnlyBanner><span className="flex-1">{ver.status === "DRAFT" ? "You have read-only access to this draft." : `Version ${ver.number} is ${ver.status.replace("_", " ").toLowerCase()} and read-only.${ea.kind === "revision" ? " Editing creates a new draft version; this version stays live until the new one is approved and published." : " Changes require a new version."}`}</span>{ea.kind !== "details" && editBtn()}</ReadOnlyBanner>}
+      {detailsOpen && <EditModelDetailsDialog model={m} version={ver} onClose={() => setDetailsOpen(false)} onSaved={() => { refreshAll(); qc.invalidateQueries({ queryKey: ["model", modelId] }); qc.invalidateQueries({ queryKey: ["models"] }); }} />}
       {remote && <div className="flex items-center gap-3 rounded-md border border-warning bg-warning/15 px-3 py-2 text-sm"><AlertTriangle className="h-4 w-4 text-warning-foreground" />This draft was updated by {remote}.<Button size="sm" variant="outline" className="ml-auto" onClick={() => { setRemote(null); refreshAll(); }}>Load latest</Button></div>}
       {editable && newer.length > 0 && (
         <div className="flex items-center gap-3 rounded-md border border-teal/40 bg-accent/50 px-3 py-2 text-sm"><RefreshCw className="h-4 w-4 text-teal" />Newer library versions are available for {newer.length} line{newer.length > 1 ? "s" : ""}.

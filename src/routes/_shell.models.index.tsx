@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { History, Plus } from "lucide-react";
+import { History, Pencil, Plus } from "lucide-react";
 import { NativeSelect, PageHeader, Panel, QueryState, StatusBadge, Empty } from "@/components/app/common";
 import { ModelLink } from "@/components/app/ModelLink";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ function Models() {
                 <TableCell className="num text-right">{money(m.totalBudget)}</TableCell>
                 <TableCell className="num text-right">{moic(m.moicLow)}</TableCell><TableCell className="num text-right">{moic(m.moicHigh)}</TableCell>
                 <TableCell className="text-muted-foreground">{date(m.createdAt)}</TableCell><TableCell className="text-muted-foreground">{date(m.updatedAt)}</TableCell>
-                <TableCell className="text-right">{camg && <Button variant="ghost" size="sm" asChild><Link to="/models/$modelId/versions" params={{ modelId: m.id }}><History className="mr-1 h-3.5 w-3.5" />Versions</Link></Button>}</TableCell>
+                <TableCell className="whitespace-nowrap text-right">{can("model:edit") && <Button variant="ghost" size="sm" asChild><Link to="/models/$modelId" params={{ modelId: m.id }}><Pencil className="mr-1 h-3.5 w-3.5" />Edit</Link></Button>}{camg && <Button variant="ghost" size="sm" asChild><Link to="/models/$modelId/versions" params={{ modelId: m.id }}><History className="mr-1 h-3.5 w-3.5" />Versions</Link></Button>}</TableCell>
               </TableRow>))}</TableBody>
           </Table>
         )}</QueryState>
