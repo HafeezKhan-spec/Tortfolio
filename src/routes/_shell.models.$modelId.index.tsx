@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ButtonHTMLAttributes } from "react";
+import { useEffect, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, GitBranch, History, Layers, Loader2, Plus, RefreshCw, Send, Shuffle, Trash2, Unlink, X } from "lucide-react";
@@ -204,7 +204,7 @@ function BuilderBody({ modelId, versionId, versions }: { modelId: string; versio
 
       <Sheet open={!!sel} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          {sel && <LinePanel line={sel} calc={calcBy.get(sel.id)} editable={editable} reason={reason} setReason={setReason} modelName={m.name} modelId={modelId}
+          {sel && <LinePanel line={sel} calc={calcBy.get(sel.id)} editable={editable} lockedAction={!editable && ea.kind !== "details" && ea.kind !== "none" ? editBtn() : null} stages={(stages.data ?? []).map((x) => x.stage)} errors={errors} onUpdate={(patch) => updateLine(sel, patch)} reason={reason} setReason={setReason} modelName={m.name} modelId={modelId}
             onRevert={(f) => run(() => api.modelLines.revertOverride(sel.id, f), "Reverted to library value")} onUpdateLatest={() => run(() => api.modelLines.updateToLatest(sel.id), "Line updated to latest library version")} />}
         </SheetContent>
       </Sheet>
@@ -234,7 +234,7 @@ function Footnotes({ version, editable, onSave }: { version: ModelVersion; edita
 const FIELD_LABEL: Record<OverridableField, string> = { caseStage: "Case stage", inclusions: "Inclusions", costPerCase: "Cost per case", attritionPct: "Attrition", settlementLow: "Settlement low", settlementHigh: "Settlement high", attorneyFeePct: "Attorney fee", funderSplitPct: "Funder split" };
 const fv = (f: OverridableField, v: string | number) => (f.endsWith("Pct") ? pct(Number(v), 1) : typeof v === "number" ? money(v) : v);
 
-function LinePanel({ line, calc, editable, reason, setReason, onRevert, onUpdateLatest, modelName, modelId }: { line: ModelLine; calc?: LineCalculation; editable: boolean; reason: string; setReason: (s: string) => void; onRevert: (f: OverridableField) => void; onUpdateLatest: () => void; modelName: string; modelId: string }) {
+function LinePanel({ line, calc, editable, lockedAction, stages, errors, onUpdate, reason, setReason, onRevert, onUpdateLatest, modelName, modelId }: { line: ModelLine; calc?: LineCalculation; editable: boolean; lockedAction: ReactNode; stages: string[]; errors: Record<string, string>; onUpdate: (patch: Partial<ModelLine>) => void; reason: string; setReason: (s: string) => void; onRevert: (f: OverridableField) => void; onUpdateLatest: () => void; modelName: string; modelId: string }) {
   const profile = useQuery({ queryKey: ["profile", line.profileId], queryFn: () => api.tortProfiles.get(line.profileId!), enabled: !!line.profileId });
   const docs = useQuery({ queryKey: ["docs", "TORT", line.tortId], queryFn: () => api.documents.list({ entityType: "TORT", entityId: line.tortId! }), enabled: !!line.tortId });
   const open = async (id: string) => window.open(await api.documents.getDownloadUrl(id), "_blank");
@@ -242,6 +242,7 @@ function LinePanel({ line, calc, editable, reason, setReason, onRevert, onUpdate
     <>
       <SheetHeader><SheetTitle>{line.displayName}</SheetTitle></SheetHeader>
       <div className="mt-4 space-y-5 text-sm">
+        {!editable && lockedAction && <div className="flex items-center gap-3 rounded-md border bg-muted px-3 py-2 text-xs text-muted-foreground"><span className="flex-1">This version is read-only. Create or open a draft to change values.</span>{lockedAction}</div>}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           {([["Line type", line.kind.toLowerCase()], ["Handling firm", line.firmName ?? "—"], ["Intermediary", line.intermediaryName ?? "—"], ["Profile", profile.data ? `${profile.data.kind === "GENERIC" ? "Generic" : "Firm"} profile${profile.data.variantLabel ? ` · ${profile.data.variantLabel}` : ""}` : "—"],
             ["Library version used", line.profileVersion ? `v${line.profileVersion}` : "—"], ["Current library version", profile.data ? `v${profile.data.currentVersion}` : "—"], ["Settlement source", profile.data?.values.settlementSource.replace("_", " ").toLowerCase() ?? "—"], ["Timing", calc?.timingMonths ? `${calc.timingMonths.min}–${calc.timingMonths.max} months` : "—"]] as const)
@@ -253,10 +254,16 @@ function LinePanel({ line, calc, editable, reason, setReason, onRevert, onUpdate
         {line.kind !== "RESERVE" && (
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Library vs model values</h3>
+            {editable && <Field label="Reason for change (recorded with your next edit)" className="mb-3"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Negotiated volume pricing" /></Field>}
+            {editable && line.kind === "STANDARD" && <div className="mb-3 grid grid-cols-2 gap-3">
+              <Field label="Line budget"><EditCell value={line.budget} kind="money" editable error={errors[`${line.id}.budget`]} onCommit={(x) => onUpdate({ budget: Number(x) })} width="w-full" className="border-input text-left" /></Field>
+              <Field label="Spent"><EditCell value={line.spent} kind="money" editable error={errors[`${line.id}.spent`]} onCommit={(x) => onUpdate({ spent: Number(x) })} width="w-full" className="border-input text-left" /></Field>
+            </div>}
             <table className="w-full text-xs"><thead><tr className="text-muted-foreground"><th className="py-1 text-left font-medium">Field</th><th className="text-right font-medium">Library</th><th className="text-right font-medium">Model</th><th /></tr></thead>
               <tbody>{(Object.keys(FIELD_LABEL) as OverridableField[]).map((f) => { const o = line.overrides.find((x) => x.field === f); const lib = o ? o.libraryValue : line[f];
-                return <tr key={f} className="border-t"><td className="py-1.5">{FIELD_LABEL[f]}</td><td className="num text-right text-muted-foreground">{fv(f, lib)}</td><td className={cn("num text-right", o && "font-semibold text-override-foreground")}>{fv(f, line[f])}</td><td className="pl-2 text-right">{o && editable && <button className="text-teal hover:underline" onClick={() => onRevert(f)}>Revert</button>}</td></tr>; })}</tbody></table>
-            {editable && <Field label="Override reason (optional, applied to your next edit)" className="mt-3"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Negotiated volume pricing" /></Field>}
+                return <tr key={f} className="border-t"><td className="py-1.5">{FIELD_LABEL[f]}</td><td className="num text-right text-muted-foreground">{fv(f, lib)}</td><td className={cn("num text-right", o && "font-semibold text-override-foreground")}>{editable ? (f === "caseStage"
+                  ? <select value={line.caseStage} onChange={(e) => onUpdate({ caseStage: e.target.value })} className={cn("h-8 w-full rounded border border-input bg-card px-1 text-right text-xs", o && "bg-override")}>{stages.map((x) => <option key={x}>{x}</option>)}{!stages.includes(line.caseStage) && <option>{line.caseStage}</option>}</select>
+                  : <EditCell value={line[f] as number | string} kind={f === "inclusions" ? "text" : f.endsWith("Pct") ? "pct" : "money"} editable override={o} error={errors[`${line.id}.${f}`]} onCommit={(x) => onUpdate({ [f]: x })} width="w-full" className="border-input" />) : fv(f, line[f])}</td><td className="pl-2 text-right">{o && editable && <button className="text-teal hover:underline" onClick={() => onRevert(f)}>Revert</button>}</td></tr>; })}</tbody></table>
           </div>
         )}
         <div>
