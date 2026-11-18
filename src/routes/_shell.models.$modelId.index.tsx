@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { api, ApiError } from "@/lib/api";
 import { editActionFor, isVersionEditable } from "@/lib/rules";
+import { FirmUpdatesSection } from "@/components/app/FirmUpdates";
 import { EditModelDetailsDialog } from "@/components/app/EditModelDetailsDialog";
 import { useAuthed } from "@/lib/session";
 import { cases, dateTime, money, moic, pct } from "@/lib/format";
@@ -197,8 +198,9 @@ function BuilderBody({ modelId, versionId, versions }: { modelId: string; versio
         </div>
       </Panel>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Footnotes version={ver} editable={editable} onSave={(f) => run(() => api.modelVersions.update(versionId, { footnotes: f, rowVersion: ver.rowVersion }), "Footnotes saved")} />
+        <Panel title="Firm updates · sourced settlements"><FirmUpdatesSection modelId={modelId} lines={lines.data ?? []} canEdit={can("model:edit")} /></Panel>
         <Panel title="Version comments"><CommentsBox target={{ modelId, versionId }} targetLabel={`${m.name} · v${ver.number}`} filter={{ versionId }} compact /></Panel>
       </div>
 
@@ -238,6 +240,7 @@ function LinePanel({ line, calc, editable, lockedAction, stages, errors, onUpdat
   const profile = useQuery({ queryKey: ["profile", line.profileId], queryFn: () => api.tortProfiles.get(line.profileId!), enabled: !!line.profileId });
   const docs = useQuery({ queryKey: ["docs", "TORT", line.tortId], queryFn: () => api.documents.list({ entityType: "TORT", entityId: line.tortId! }), enabled: !!line.tortId });
   const open = async (id: string) => window.open(await api.documents.getDownloadUrl(id), "_blank");
+  const canEditFU = useAuthed().can("model:edit");
   return (
     <>
       <SheetHeader><SheetTitle>{line.displayName}</SheetTitle></SheetHeader>
@@ -269,6 +272,10 @@ function LinePanel({ line, calc, editable, lockedAction, stages, errors, onUpdat
         <div>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Override history</h3>
           {line.overrideHistory.length ? <ul className="space-y-2">{[...line.overrideHistory].reverse().map((o, i) => <li key={i} className="rounded border p-2 text-xs"><div className="font-medium">{FIELD_LABEL[o.field]}: {fv(o.field, o.libraryValue)} → {fv(o.field, o.value)}</div><div className="text-muted-foreground">{o.by} · {dateTime(o.at)}</div>{o.reason && <div className="mt-0.5">“{o.reason}”</div>}</li>)}</ul> : <p className="text-xs text-muted-foreground">No overrides.</p>}
+        </div>
+        <div>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Firm update</h3>
+          <FirmUpdatesSection modelId={modelId} lineId={line.id} lines={[line]} canEdit={canEditFU} />
         </div>
         <div>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linked documents</h3>

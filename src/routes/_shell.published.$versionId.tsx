@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Panel, QueryState, Stat, errMsg } from "@/components/app/common";
 import { CommentsBox } from "@/components/app/CommentsBox";
 import { LinesTable } from "@/components/app/LinesTable";
+import { WhatIfPanel } from "@/components/app/WhatIfPanel";
+import { FirmUpdateItem } from "@/components/app/FirmUpdates";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useAuthed } from "@/lib/session";
@@ -30,6 +32,8 @@ function Published() {
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4"><Stat label="Budget" value={money(p.version.totalBudget)} /><Stat label="Final cases" value={cases(p.summary.finalCases)} /><Stat label="Funder return" value={<span className="text-base">{money(p.summary.funderReturnLow)} – {money(p.summary.funderReturnHigh)}</span>} /><Stat label="Portfolio MOIC" value={`${moic(p.summary.moicLow)} – ${moic(p.summary.moicHigh)}`} tone="accent" /></div>
         <Panel title="Tort lines" className="mt-6" bodyClassName="p-0"><LinesTable lines={p.lines} calcs={new Map(p.lines.map((l) => [l.id, l.calc]))} summary={p.summary} /></Panel>
+        <div className="mt-6"><WhatIfPanel p={p} canComment={can("comment:create") || can("comment:read")} /></div>
+        {!!p.firmUpdates?.length && <Panel title="Firm updates · sourced settlements" className="mt-6"><div className="grid gap-3 md:grid-cols-2">{p.firmUpdates.map((u) => <FirmUpdateItem key={u.id} u={u} />)}</div></Panel>}
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Panel title="Learn more">
             {p.documents.length ? <ul className="space-y-1.5 text-sm">{p.documents.map((d) => <li key={d.id}><button className="text-teal hover:underline" onClick={() => openDoc(d.id)}>{d.kind === "TORT_PAPER" ? "Learn more about this tort" : "About the handling firm"}: {d.name}</button></li>)}</ul> : <p className="text-sm text-muted-foreground">No documents shared.</p>}

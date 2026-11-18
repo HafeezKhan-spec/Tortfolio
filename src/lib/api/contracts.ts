@@ -4,6 +4,8 @@ import type * as T from "@/types";
 export interface AuthService {
   login(email: string, password: string): Promise<{ session?: T.Session; mfaChallengeId?: string }>;
   requestMagicLink(email: string): Promise<void>;
+  verifyMagicLink(token: string): Promise<T.Session>;
+  acceptDisclaimer(): Promise<T.Session>;
   forgotPassword(email: string): Promise<void>;
   resetPassword(token: string, password: string): Promise<void>;
   verifyMfa(challengeId: string, code: string): Promise<T.Session>;
@@ -39,6 +41,8 @@ export interface ModelVersionsService {
   returnToDraft(versionId: T.ID, comment: string): Promise<T.ModelVersion>;
   publish(versionId: T.ID, s: T.PublishSettings): Promise<T.ModelVersion>;
   unpublish(versionId: T.ID): Promise<T.ModelVersion>;
+  /** Send the published version to the funder (primary + CC) and return a shareable magic link. */
+  deliver(versionId: T.ID, d: T.PublishDelivery): Promise<T.PublishDeliveryResult>;
   compare(fromId: T.ID, toId: T.ID): Promise<T.VersionDiff>;
   getPublished(versionId: T.ID): Promise<T.PublishedModelView>;
   /** Poll for concurrent edits by other builders. */
@@ -55,7 +59,8 @@ export interface ModelLinesService {
   updateToLatest(lineId: T.ID): Promise<T.ModelLine>;
   updateAllToLatest(versionId: T.ID): Promise<void>;
 }
-export interface ModelCalculationsService { calculate(versionId: T.ID): Promise<T.ModelCalculationResult> }
+export interface ModelCalculationsService { calculate(versionId: T.ID): Promise<T.ModelCalculationResult>; /** Non-persisted scenario: re-run the calculation with alternative line budgets. */ whatIf(versionId: T.ID, budgets: Record<T.ID, number>): Promise<T.WhatIfResult> }
+export interface FirmUpdatesService { list(f: { modelId: T.ID; lineId?: T.ID }): Promise<T.FirmUpdate[]>; create(i: Omit<T.FirmUpdate, "id" | "createdBy" | "createdAt" | "documentId" | "documentName"> & { file?: File }): Promise<T.FirmUpdate>; remove(id: T.ID): Promise<void> }
 export interface ReallocationsService { start(modelId: T.ID): Promise<T.ReallocationDraft>; complete(d: T.ReallocationDraft): Promise<T.ModelVersion> }
 
 export interface TortsService { list(f?: { q?: string; category?: string; firmId?: string }): Promise<T.Tort[]>; get(id: T.ID): Promise<T.Tort>; create(i: Omit<T.Tort, "id" | "profileCount" | "updatedAt" | "lastReviewedAt" | "reviewStatus" | "firmIds">): Promise<T.Tort>; update(id: T.ID, i: Partial<T.Tort>): Promise<T.Tort>; archive(id: T.ID): Promise<T.Tort>; categories(): Promise<string[]> }
@@ -79,6 +84,6 @@ export interface Services {
   systemSettings: SystemSettingsService; audit: AuditService; dashboard: DashboardService;
   models: ModelsService; modelVersions: ModelVersionsService; modelLines: ModelLinesService; modelCalculations: ModelCalculationsService; reallocations: ReallocationsService;
   torts: TortsService; tortProfiles: TortProfilesService; profileVersions: ProfileVersionsService; tierTables: TierTablesService; historicalDatasets: HistoricalDatasetsService;
-  firms: FirmsService; intermediaries: IntermediariesService; stageTimings: StageTimingsService; documents: DocumentsService;
+  firms: FirmsService; firmUpdates: FirmUpdatesService; intermediaries: IntermediariesService; stageTimings: StageTimingsService; documents: DocumentsService;
   comments: CommentsService; notifications: NotificationsService; search: SearchService; ai: AiService; exports: ExportsService;
 }

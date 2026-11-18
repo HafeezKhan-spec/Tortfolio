@@ -9,6 +9,8 @@ export const realServices: Services = {
   auth: {
     async login(email, password) { const r = await http.post<{ session?: T.Session; mfaChallengeId?: string }>("/auth/login", { email, password }); if (r.session) tokenStore.set(r.session.token); return r; },
     requestMagicLink: (email) => http.post("/auth/magic-link", { email }),
+    async verifyMagicLink(token) { const s = await http.post<T.Session>("/auth/magic-link/verify", { token }); tokenStore.set(s.token); return s; },
+    acceptDisclaimer: () => http.post("/auth/disclaimer/accept"),
     forgotPassword: (email) => http.post("/auth/forgot-password", { email }),
     resetPassword: (token, password) => http.post("/auth/reset-password", { token, password }),
     async verifyMfa(challengeId, code) { const s = await http.post<T.Session>("/auth/mfa/verify", { challengeId, code }); tokenStore.set(s.token); return s; },
@@ -29,7 +31,7 @@ export const realServices: Services = {
     list: (m) => http.get(`/models/${m}/versions`), get: (v) => http.get(`/versions/${v}`), update: (v, i) => http.patch(`/versions/${v}`, i),
     createRevision: (m, from) => http.post(`/models/${m}/versions`, { fromVersionId: from, type: "REVISION" }),
     submit: (v) => http.post(`/versions/${v}/submit`), approve: (v) => http.post(`/versions/${v}/approve`), returnToDraft: (v, comment) => http.post(`/versions/${v}/return`, { comment }),
-    publish: (v, s) => http.post(`/versions/${v}/publish`, s), unpublish: (v) => http.post(`/versions/${v}/unpublish`),
+    publish: (v, s) => http.post(`/versions/${v}/publish`, s), unpublish: (v) => http.post(`/versions/${v}/unpublish`), deliver: (v, d) => http.post(`/versions/${v}/deliver`, d),
     compare: (a, b) => http.get("/versions/compare", { from: a, to: b }), getPublished: (v) => http.get(`/published/${v}`), getRowVersion: (v) => http.get(`/versions/${v}/row-version`),
   },
   modelLines: {
@@ -37,7 +39,12 @@ export const realServices: Services = {
     reorder: (v, ids) => http.put(`/versions/${v}/lines/order`, { ids }), setGroup: (ids, groupLabel) => http.post("/lines/group", { ids, groupLabel }),
     revertOverride: (id, field) => http.del(`/lines/${id}/overrides/${field}`), updateToLatest: (id) => http.post(`/lines/${id}/update-library`), updateAllToLatest: (v) => http.post(`/versions/${v}/lines/update-library`),
   },
-  modelCalculations: { calculate: (v) => http.get(`/versions/${v}/calculation`) },
+  modelCalculations: { calculate: (v) => http.get(`/versions/${v}/calculation`), whatIf: (v, budgets) => http.post(`/versions/${v}/what-if`, { budgets }) },
+  firmUpdates: {
+    list: (f) => http.get(`/models/${f.modelId}/firm-updates`, f.lineId ? { lineId: f.lineId } : undefined),
+    create: ({ file, ...i }) => http.post(`/models/${i.modelId}/firm-updates`, form({ data: JSON.stringify(i), ...(file ? { file } : {}) })),
+    remove: (id) => http.del(`/firm-updates/${id}`),
+  },
   reallocations: { start: (m) => http.post(`/models/${m}/reallocations`), complete: (d) => http.post(`/models/${d.modelId}/reallocations/complete`, d) },
   torts: { list: (f) => http.get("/torts", f), get: (id) => http.get(`/torts/${id}`), create: (i) => http.post("/torts", i), update: (id, i) => http.patch(`/torts/${id}`, i), archive: (id) => http.post(`/torts/${id}/archive`), categories: () => http.get("/torts/categories") },
   tortProfiles: { list: (f) => http.get("/profiles", f), get: (id) => http.get(`/profiles/${id}`), create: (t, i) => http.post(`/torts/${t}/profiles`, i), variants: (t) => http.get(`/torts/${t}/variants`) },

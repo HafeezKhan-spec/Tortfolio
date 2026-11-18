@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ExternalLink, EyeOff, Undo2 } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, EyeOff, Mail, Undo2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel, Stat, StatusBadge, ErrorState, Field, errMsg } from "@/components/app/common";
 import { CommentsBox } from "@/components/app/CommentsBox";
@@ -15,7 +16,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { api } from "@/lib/api";
 import { useAuthed } from "@/lib/session";
 import { money, moic } from "@/lib/format";
-import type { PublishSettings } from "@/types";
+import type { PublishDelivery, PublishDeliveryResult, PublishSettings } from "@/types";
+import { fieldErr } from "@/components/app/common";
 
 export const Route = createFileRoute("/_shell/models/$modelId/review")({
   validateSearch: (s: Record<string, unknown>): { v?: string } => ({ v: typeof s.v === "string" ? s.v : undefined }),
@@ -37,24 +39,36 @@ function Review() {
   const firms = useQuery({ queryKey: ["firms"], queryFn: () => api.firms.list() });
   const [returnOpen, setReturnOpen] = useState(false); const [comment, setComment] = useState("");
   const [pub, setPub] = useState<PublishSettings | null>(null);
+  const [send, setSend] = useState(true);
+  const [dl, setDl] = useState<PublishDelivery & { cc: string }>({ primaryName: "", primaryEmail: "", ccEmails: [], cc: "" });
+  const [sent, setSent] = useState<PublishDeliveryResult | null>(null);
   const done = (msg: string) => { toast.success(msg); ["versions", "version", "model", "models", "dashboard", "notifications"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); };
   const approve = useMutation({ mutationFn: () => api.modelVersions.approve(vid!), onSuccess: () => done("Version approved and locked"), onError: (e) => toast.error(errMsg(e)) });
   const ret = useMutation({ mutationFn: () => api.modelVersions.returnToDraft(vid!, comment), onSuccess: () => { setReturnOpen(false); setComment(""); done("Returned to draft"); qc.invalidateQueries({ queryKey: ["comments"] }); }, onError: (e) => toast.error(errMsg(e)) });
-  const publish = useMutation({ mutationFn: (s: PublishSettings) => api.modelVersions.publish(vid!, s), onSuccess: () => { setPub(null); done("Published"); }, onError: (e) => toast.error(errMsg(e)) });
+  const publish = useMutation({
+    mutationFn: async (s: PublishSettings) => {
+      const delivery: PublishDelivery = { primaryName: dl.primaryName.trim(), primaryEmail: dl.primaryEmail.trim(), ccEmails: dl.cc.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean), message: dl.message };
+      if (send && (!delivery.primaryName || !delivery.primaryEmail)) throw new Error("Enter the primary recipient's name and email, or turn off sending");
+      await api.modelVersions.publish(vid!, s);
+      return send ? api.modelVersions.deliver(vid!, delivery) : null;
+    },
+    onSuccess: (r) => { setPub(null); done(r ? `Published and sent to ${r.sentTo.length} recipient${r.sentTo.length === 1 ? "" : "s"}` : "Published"); if (r) setSent(r); },
+    onError: (e) => toast.error(errMsg(e)),
+  });
   const unpublish = useMutation({ mutationFn: () => api.modelVersions.unpublish(vid!), onSuccess: () => done("Unpublished – external access removed"), onError: (e) => toast.error(errMsg(e)) });
 
   if (model.isLoading || versions.isLoading || lines.isLoading) return <Loading />;
   if (model.error || lines.error) return <ErrorState error={model.error ?? lines.error} />;
   if (!ver) return <ErrorState error={new Error("Version not found")} />;
   const lineFirmIds = [...new Set(lines.data!.map((l) => l.firmId).filter(Boolean))] as string[];
-  const startPublish = () => setPub(ver.publish ?? { audienceFunder: !!model.data!.funderOrgId, audienceFirmIds: [], visibility: { hideFirmNames: false, hideIntermediaries: true, hideCostPerCase: true, hideInternalComments: true } });
+  const startPublish = () => (setDl((d) => ({ ...d, primaryName: d.primaryName || model.data!.funderName || "" })), setPub(ver.publish ?? { audienceFunder: !!model.data!.funderOrgId, audienceFirmIds: [], visibility: { hideFirmNames: false, hideIntermediaries: true, hideCostPerCase: true, hideInternalComments: true } }));
   const s = calc.data?.summary;
   return (
     <>
       <PageHeader eyebrow="Review & publish" title={<span className="flex items-center gap-3">{model.data!.name}<StatusBadge status={ver.status} /></span>} description={`Version ${ver.number} · ${ver.label} · ${model.data!.funderName ?? "Generic model"}`}
         actions={<>
           <Button variant="outline" asChild><Link to="/models/$modelId" params={{ modelId }} search={{ v: ver.id }}>Open in builder</Link></Button>
-          {ver.status === "IN_REVIEW" && can("model:approve") && <><Button variant="outline" onClick={() => setReturnOpen(true)}><Undo2 className="mr-1.5 h-4 w-4" />Return to draft</Button><Button onClick={() => approve.mutate()} disabled={approve.isPending}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve</Button></>}
+          {ver.status === "IN_REVIEW" && can("model:approve") && <><Button variant="outline" onClick={() => setReturnOpen(true)}><Undo2 className="mr-1.5 h-4 w-4" />Request changes</Button><Button onClick={() => approve.mutate()} disabled={approve.isPending}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve</Button></>}
           {ver.status === "APPROVED" && can("model:publish") && <Button onClick={startPublish}>Publish…</Button>}
           {ver.status === "PUBLISHED" && can("model:publish") && <><Button variant="outline" asChild><Link to="/published/$versionId" params={{ versionId: ver.id }}><ExternalLink className="mr-1.5 h-4 w-4" />View published</Link></Button><Button variant="outline" onClick={startPublish}>Edit audience</Button><Button variant="destructive" onClick={() => confirm("Unpublish now? External users lose access immediately.") && unpublish.mutate()}><EyeOff className="mr-1.5 h-4 w-4" />Unpublish</Button></>}
         </>} />
@@ -70,9 +84,10 @@ function Review() {
         <Panel title="Comments"><CommentsBox target={{ modelId, versionId: ver.id }} targetLabel={`${model.data!.name} · v${ver.number}`} filter={{ versionId: ver.id }} compact /></Panel>
       </div>
 
-      <Dialog open={returnOpen} onOpenChange={setReturnOpen}><DialogContent><DialogHeader><DialogTitle>Return to draft</DialogTitle></DialogHeader>
-        <Field label="Comment for the builder (required)"><Textarea rows={4} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
-        <DialogFooter><Button variant="ghost" onClick={() => setReturnOpen(false)}>Cancel</Button><Button disabled={!comment.trim() || ret.isPending} onClick={() => ret.mutate()}>Return to draft</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={returnOpen} onOpenChange={setReturnOpen}><DialogContent><DialogHeader><DialogTitle>Request changes</DialogTitle></DialogHeader>
+        <p className="-mt-2 text-sm text-muted-foreground">The version returns to draft and the analyst is notified with your comments to revise.</p>
+        <Field label="What needs to change? (required)"><Textarea rows={4} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+        <DialogFooter><Button variant="ghost" onClick={() => setReturnOpen(false)}>Cancel</Button><Button disabled={!comment.trim() || ret.isPending} onClick={() => ret.mutate()}>Send back for revision</Button></DialogFooter></DialogContent></Dialog>
 
       <Dialog open={!!pub} onOpenChange={(o) => !o && setPub(null)}><DialogContent>
         <DialogHeader><DialogTitle>Publish v{ver.number}</DialogTitle></DialogHeader>
@@ -85,8 +100,27 @@ function Review() {
             {([["hideFirmNames", "Hide handling law firm names"], ["hideIntermediaries", "Hide intermediary names"], ["hideCostPerCase", "Hide cost per case"], ["hideInternalComments", "Hide CAMG internal comments"]] as const).map(([k, l]) => <label key={k} className="flex items-center justify-between py-1">{l}<Switch checked={pub.visibility[k]} onCheckedChange={(c) => setPub({ ...pub, visibility: { ...pub.visibility, [k]: c } })} /></label>)}
             <p className="mt-1 text-xs text-muted-foreground">Hidden fields are removed from the data sent to external users.</p>
           </div>
+          <div className="rounded-lg border p-3">
+            <label className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" />Send to funder</span><Switch checked={send} onCheckedChange={setSend} /></label>
+            {send && <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <Field label="Primary recipient name" error={fieldErr(publish.error, "primaryName")}><Input value={dl.primaryName} onChange={(e) => setDl({ ...dl, primaryName: e.target.value })} /></Field>
+              <Field label="Primary recipient email" error={fieldErr(publish.error, "primaryEmail")}><Input type="email" value={dl.primaryEmail} onChange={(e) => setDl({ ...dl, primaryEmail: e.target.value })} /></Field>
+              <Field label="CC (comma separated)" className="sm:col-span-2" error={fieldErr(publish.error, "ccEmails")}><Input value={dl.cc} onChange={(e) => setDl({ ...dl, cc: e.target.value })} placeholder="rep@camg.example, cfo@funder.example" /></Field>
+              <Field label="Message (optional)" className="sm:col-span-2"><Textarea rows={2} value={dl.message ?? ""} onChange={(e) => setDl({ ...dl, message: e.target.value })} /></Field>
+              <p className="text-xs text-muted-foreground sm:col-span-2">Recipients get a secure one-click link. You'll also get a shareable link for your sales rep.</p>
+            </div>}
+          </div>
         </div>)}
-        <DialogFooter><Button variant="ghost" onClick={() => setPub(null)}>Cancel</Button><Button disabled={!pub || (!pub.audienceFunder && !pub.audienceFirmIds.length) || publish.isPending} onClick={() => publish.mutate(pub!)}>Publish</Button></DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={() => setPub(null)}>Cancel</Button><Button disabled={!pub || (!pub.audienceFunder && !pub.audienceFirmIds.length) || publish.isPending} onClick={() => publish.mutate(pub!)}>{send ? "Publish & send" : "Publish"}</Button></DialogFooter>
+      </DialogContent></Dialog>
+
+      <Dialog open={!!sent} onOpenChange={(o) => !o && setSent(null)}><DialogContent>
+        <DialogHeader><DialogTitle>Sent to the funder</DialogTitle></DialogHeader>
+        {sent && <div className="space-y-3 text-sm">
+          <p>Delivered to {sent.sentTo.join(", ")}.</p>
+          <Field label="Shareable magic link"><div className="flex gap-2"><Input readOnly value={sent.shareLink} className="font-mono text-xs" /><Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { void navigator.clipboard.writeText(sent.shareLink); toast.success("Link copied"); }}><Copy className="h-4 w-4" /></Button></div></Field>
+        </div>}
+        <DialogFooter><Button onClick={() => setSent(null)}>Done</Button></DialogFooter>
       </DialogContent></Dialog>
     </>
   );

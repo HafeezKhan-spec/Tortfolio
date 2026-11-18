@@ -18,6 +18,9 @@ export function AppSidebar() {
   const { can, session } = useAuthed();
   const { state } = useSidebar();
   const path = useRouterState({ select: (r) => r.location.pathname });
+  // External users get a focused portfolio navigation; internal workspace tabs are CAMG-only.
+  const external = session.scope.orgType !== "CAMG";
+  const items = external ? [{ title: "My portfolio", url: "/dashboard", icon: LayoutDashboard, perm: null }] : MAIN;
   const active = (u: string) => path === u || path.startsWith(u + "/");
   const isAdmin = can("org:manage") || can("role:manage") || can("settings:manage");
   const orgUsers = !isAdmin && can("user:manage_org");
@@ -32,9 +35,9 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/50">Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/50">{external ? "Portfolio" : "Workspace"}</SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu>
-            {MAIN.filter((i) => !i.perm || can(i.perm)).map((i) => (
+            {items.filter((i) => !i.perm || can(i.perm)).map((i) => (
               <SidebarMenuItem key={i.url}><SidebarMenuButton asChild isActive={active(i.url)} tooltip={i.title} className="nav-item ml-1"><Link to={i.url}><i.icon /><span>{i.title}</span></Link></SidebarMenuButton></SidebarMenuItem>
             ))}
           </SidebarMenu></SidebarGroupContent>

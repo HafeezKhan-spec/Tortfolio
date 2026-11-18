@@ -11,6 +11,17 @@ const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const now = () => new Date().toISOString();
 const clone = <X>(x: X): X => structuredClone(x);
 
+const disclaimers = new Map<string, string>();
+const firmUpdates: T.FirmUpdate[] = [];
+const seededFU = new Set<string>();
+function seedFirmUpdates(modelId: string) {
+  if (seededFU.has(modelId)) return; seededFU.add(modelId);
+  const m = getDb().models.find((x) => x.id === modelId); if (!m) return;
+  const l = linesOf(m.latestVersionId).find((x) => x.firmId && x.kind === "STANDARD"); if (!l) return;
+  const firm = getDb().firms.find((f) => f.id === l.firmId);
+  firmUpdates.push({ id: nextId("fu"), modelId, lineId: l.id, lineName: l.displayName, firmId: l.firmId, firmName: firm?.name ?? l.firmName ?? "Handling firm", contactAttorney: firm?.attorneys[0]?.name ?? "", updateDate: new Date(Date.now() - 6 * 864e5).toISOString(),
+    methodology: "Illustrative demo entry: severity-scored weighted average across the firm's signed inventory.", settlementBenchmark: l.settlementLow, createdBy: "Marcus Lee", createdAt: new Date(Date.now() - 6 * 864e5).toISOString() });
+}
 function buildSession(userId: string): T.Session {
   const db = getDb();
   const user = db.users.find((u) => u.id === userId);
@@ -18,7 +29,7 @@ function buildSession(userId: string): T.Session {
   const organisation = db.orgs.find((o) => o.id === user.orgId)!;
   const roles = db.roles.filter((r) => user.roleIds.includes(r.id));
   const permissions = [...new Set(roles.flatMap((r) => r.permissions))];
-  return { token: `mock:${user.id}`, user, organisation, roles, permissions, scope: { orgId: organisation.id, orgType: organisation.type, firmId: organisation.firmId }, mfaRequired: organisation.type === "CAMG" };
+  return { token: `mock:${user.id}`, user, organisation, roles, permissions, scope: { orgId: organisation.id, orgType: organisation.type, firmId: organisation.firmId }, mfaRequired: organisation.type === "CAMG", disclaimerAcceptedAt: disclaimers.get(user.id) };
 }
 function me(): T.Session {
   const t = tokenStore.get();
@@ -106,7 +117,9 @@ function stripPublished(vid: string, s: T.Session): T.PublishedModelView {
     return out;
   });
   const docs = getDb().documents.filter((d) => (d.entityType === "TORT" && ls.some((l) => l.tortId === d.entityId)) || (!vis.hideFirmNames && d.entityType === "FIRM" && ls.some((l) => l.firmId === d.entityId)));
-  return clone({ model: { id: m.id, name: m.name, funderName: m.funderName }, version: { id: v.id, number: v.number, label: v.label, publishedAt: v.publishedAt, footnotes: v.footnotes, totalBudget: v.totalBudget }, lines, summary: c.summary, documents: docs, visibility: vis });
+  seedFirmUpdates(m.id);
+  const fus = firmUpdates.filter((u) => u.modelId === m.id && (!u.lineId || ls.some((l) => l.id === u.lineId))).map((u) => (vis.hideFirmNames ? { ...u, firmId: undefined, firmName: "Handling firm", contactAttorney: "" } : u));
+  return clone({ firmUpdates: fus, model: { id: m.id, name: m.name, funderName: m.funderName }, version: { id: v.id, number: v.number, label: v.label, publishedAt: v.publishedAt, footnotes: v.footnotes, totalBudget: v.totalBudget }, lines, summary: c.summary, documents: docs, visibility: vis });
 }
 function textBlob(content: string, type: string) { return new Blob([content], { type }); }
 
@@ -119,7 +132,12 @@ export const mockServices: Services = {
       if (s.mfaRequired || u.mfaEnabled) return { mfaChallengeId: `mfa:${u.id}` };
       tokenStore.set(s.token); u.lastLoginAt = now(); return { session: s };
     },
-    async requestMagicLink() { await wait(); }, async forgotPassword() { await wait(); },
+    async requestMagicLink() { await wait(); },
+    async verifyMagicLink(token) { await wait(); const email = decodeURIComponent(token.replace(/^magic:/, "")); const u = getDb().users.find((x) => x.email.toLowerCase() === email.toLowerCase());
+      if (!u || u.status !== "ACTIVE") throw new ApiError(401, "This sign-in link is invalid or has expired");
+      const s = buildSession(u.id); if (s.organisation.type === "CAMG") throw new ApiError(403, "CAMG staff sign in with password and MFA");
+      tokenStore.set(s.token); u.lastLoginAt = now(); return { ...s, authMethod: "MAGIC_LINK" }; },
+    async acceptDisclaimer() { const s = me(); disclaimers.set(s.user.id, now()); audit("ACCEPT_DISCLAIMER", "User", s.user.id, undefined, { at: disclaimers.get(s.user.id) }); return me(); }, async forgotPassword() { await wait(); },
     async resetPassword(_t, password) { await wait(); if (password.length < 8) throw new ApiError(422, "Password too short", [{ field: "password", message: "Use at least 8 characters" }]); },
     async verifyMfa(challengeId, code) { await wait(); if (!/^\d{6}$/.test(code)) throw new ApiError(422, "Enter the 6-digit code", [{ field: "code", message: "Invalid code" }]); const s = buildSession(challengeId.slice(4)); tokenStore.set(s.token); return s; },
     async getInvitation(token) { await wait(); const u = getDb().users.find((x) => x.id === token && x.status === "INVITED") ?? getDb().users.find((x) => x.status === "INVITED"); if (!u) throw new ApiError(404, "Invitation not found or expired"); const db = getDb(); return { email: u.email, orgName: db.orgs.find((o) => o.id === u.orgId)!.name, roleNames: db.roles.filter((r) => u.roleIds.includes(r.id)).map((r) => r.name) }; },
@@ -223,6 +241,13 @@ export const mockServices: Services = {
       v.status = "PUBLISHED"; v.publishedAt = now(); v.publish = settings; const m = db.models.find((x) => x.id === v.modelId)!;
       const recips = [...(settings.audienceFunder && m.funderOrgId ? db.users.filter((u) => u.orgId === m.funderOrgId).map((u) => u.id) : []), ...db.users.filter((u) => settings.audienceFirmIds.includes(db.orgs.find((o) => o.id === u.orgId)?.firmId ?? "")).map((u) => u.id)];
       notify(recips, { type: "PUBLISHED", title: "Model published", body: `${m.name} v${v.number} is now available`, link: `/published/${id}` }); audit("PUBLISH", "ModelVersion", id, { status: "APPROVED" }, { status: "PUBLISHED", ...settings.visibility }); return clone(v); },
+    async deliver(id, d) { need("model:publish"); const v = version(id); if (v.status !== "PUBLISHED") throw new ApiError(409, "Publish the version before sending it");
+      const errs: T.ApiValidationError[] = []; if (!d.primaryName.trim()) errs.push({ field: "primaryName", message: "Recipient name is required" });
+      const re = /^[^@\s]+@[^@\s]+\.[^@\s]+$/; if (!re.test(d.primaryEmail)) errs.push({ field: "primaryEmail", message: "Enter a valid email" });
+      if (d.ccEmails.some((e) => !re.test(e))) errs.push({ field: "ccEmails", message: "One or more CC emails are invalid" });
+      if (errs.length) throw new ApiError(422, "Check the delivery details", errs);
+      const r = { shareLink: `${typeof window !== "undefined" ? window.location.origin : ""}/magic?token=${encodeURIComponent("magic:" + d.primaryEmail)}&to=${encodeURIComponent("/published/" + id)}`, sentTo: [d.primaryEmail, ...d.ccEmails], sentAt: now() };
+      audit("DELIVER", "ModelVersion", id, undefined, { to: r.sentTo }); return r; },
     async unpublish(id) { need("model:publish"); const v = version(id); if (v.status !== "PUBLISHED") throw new ApiError(409, "Version is not published"); v.status = "APPROVED"; v.publishedAt = undefined; audit("UNPUBLISH", "ModelVersion", id, { status: "PUBLISHED" }, { status: "APPROVED" }); return clone(v); },
     async compare(fromId, toId) { me(); const a = linesOf(fromId), b = linesOf(toId); const key = (l: T.ModelLine) => l.profileId ?? l.displayName;
       const fields = ["displayName", "firmName", "intermediaryName", ...OVERRIDABLE_FIELDS, "budget", "spent"] as const;
@@ -257,7 +282,20 @@ export const mockServices: Services = {
     async updateToLatest(id) { need("model:edit"); const l = getDb().lines.find((x) => x.id === id)!; editable(l.versionId); applyLatest(l); touch(l.versionId); return clone(l); },
     async updateAllToLatest(vid) { need("model:edit"); editable(vid); markNewer(); linesOf(vid).filter((l) => l.newerLibraryVersion).forEach(applyLatest); touch(vid); },
   },
-  modelCalculations: { async calculate(vid) { const s = me(); const v = version(vid); await mockServices.models.get(v.modelId); if (s.scope.orgType !== "CAMG") throw new ApiError(403, "Forbidden"); return calc(vid); } },
+  modelCalculations: { async calculate(vid) { const s = me(); const v = version(vid); await mockServices.models.get(v.modelId); if (s.scope.orgType !== "CAMG") throw new ApiError(403, "Forbidden"); return calc(vid); },
+    async whatIf(vid, budgets) { await wait(60); const v = version(vid); if (me().scope.orgType !== "CAMG") stripPublished(vid, me());
+      const ls = linesOf(vid).map((l) => (budgets[l.id] != null ? { ...l, budget: Math.max(0, budgets[l.id]) } : l)); const r = mockCalculate(vid, v.totalBudget, ls, getDb().stages);
+      return { summary: r.summary, lines: r.lines.map((c) => ({ lineId: c.lineId, budget: ls.find((l) => l.id === c.lineId)!.budget, funderReturnLow: c.funderReturnLow, funderReturnHigh: c.funderReturnHigh, moicLow: c.moicLow, moicHigh: c.moicHigh })) }; } },
+  firmUpdates: {
+    async list(f) { await wait(); await mockServices.models.get(f.modelId); if (me().scope.orgType !== "CAMG") throw new ApiError(403, "Forbidden"); seedFirmUpdates(f.modelId); return clone(firmUpdates.filter((u) => u.modelId === f.modelId && (!f.lineId || u.lineId === f.lineId))).sort((a, b) => b.updateDate.localeCompare(a.updateDate)); },
+    async create({ file, ...i }) { const s = need("model:edit"); const errs: T.ApiValidationError[] = [];
+      if (!i.firmName.trim()) errs.push({ field: "firmName", message: "Law firm is required" }); if (!i.contactAttorney.trim()) errs.push({ field: "contactAttorney", message: "Contact attorney is required" });
+      if (!i.methodology.trim()) errs.push({ field: "methodology", message: "Describe the methodology" }); if (!(i.settlementBenchmark > 0)) errs.push({ field: "settlementBenchmark", message: "Enter the settlement benchmark" });
+      if (errs.length) throw new ApiError(422, "Check the firm update", errs);
+      let doc: T.DocumentRef | undefined; if (file) doc = await mockServices.documents.upload({ file, kind: "OTHER", entityType: "MODEL", entityId: i.modelId });
+      const u: T.FirmUpdate = { ...i, id: nextId("fu"), documentId: doc?.id, documentName: doc?.name, createdBy: s.user.name, createdAt: now() }; firmUpdates.push(u); audit("CREATE", "FirmUpdate", u.id, undefined, { firm: u.firmName, benchmark: u.settlementBenchmark }); return clone(u); },
+    async remove(id) { need("model:edit"); const i = firmUpdates.findIndex((u) => u.id === id); if (i >= 0) firmUpdates.splice(i, 1); audit("DELETE", "FirmUpdate", id); },
+  },
   reallocations: {
     async start(modelId) { need("model:reallocate"); const db = getDb(); const base = db.versions.filter((v) => v.modelId === modelId && (v.status === "APPROVED" || v.status === "PUBLISHED")).sort((a, b) => b.number - a.number)[0];
       if (!base) throw new ApiError(409, "Reallocation requires an approved version"); const ls = linesOf(base.id);

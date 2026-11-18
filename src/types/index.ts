@@ -24,6 +24,10 @@ export interface Session {
   /** Record scope as resolved by the backend. */
   scope: { orgId: ID; orgType: OrgType; firmId?: ID };
   mfaRequired: boolean;
+  /** How this session was established. External users sign in by magic link. */
+  authMethod?: "PASSWORD" | "MAGIC_LINK";
+  /** When the user accepted the projections disclaimer; external users must accept before viewing numbers. */
+  disclaimerAcceptedAt?: ISODate;
 }
 
 export type ReviewStatus = "CURRENT" | "DUE" | "OVERDUE";
@@ -32,7 +36,7 @@ export interface Tort {
   active: boolean; tortPaperDocId?: ID; profileCount: number; updatedAt: ISODate; lastReviewedAt: ISODate; reviewStatus: ReviewStatus; firmIds: ID[];
 }
 
-export type SettlementSource = "MANUAL" | "TIERS" | "HISTORICAL" | "FIRM_ESTIMATE";
+export type SettlementSource = "MANUAL" | "TIERS" | "HISTORICAL" | "FIRM_ESTIMATE" | "FIRM_UPDATE";
 export interface InclusionVariant { id: ID; label: string; description: string }
 
 export interface ProfileValues {
@@ -95,7 +99,7 @@ export interface ReallocationDraft { modelId: ID; baseVersionId: ID; available: 
 
 export interface PublishSettings { audienceFunder: boolean; audienceFirmIds: ID[]; visibility: Required<FieldVisibility> }
 export interface PublishedModelView { model: Pick<Model, "id" | "name" | "funderName">; version: Pick<ModelVersion, "id" | "number" | "label" | "publishedAt" | "footnotes" | "totalBudget">;
-  lines: Array<Partial<ModelLine> & { id: ID; displayName: string; calc: LineCalculation }>; summary: ModelSummary; documents: DocumentRef[]; visibility: Required<FieldVisibility> }
+  lines: Array<Partial<ModelLine> & { id: ID; displayName: string; calc: LineCalculation }>; summary: ModelSummary; documents: DocumentRef[]; visibility: Required<FieldVisibility>; firmUpdates?: FirmUpdate[] }
 
 export type CommentVisibility = "INTERNAL" | "FUNDER" | "FIRM" | "ALL";
 export interface CommentTarget { modelId?: ID; versionId?: ID; lineId?: ID; field?: string }
@@ -120,3 +124,10 @@ export interface DashboardData {
 
 export interface Paged<T> { items: T[]; total: number }
 export interface ApiValidationError { field: string; message: string }
+
+/** Externally sourced settlement figures from a handling firm (e.g. severity-scored weighted average), attributed and dated. */
+export interface FirmUpdate { id: ID; modelId: ID; lineId?: ID; lineName?: string; firmId?: ID; firmName: string; contactAttorney: string; updateDate: ISODate;
+  methodology: string; settlementBenchmark: number; documentId?: ID; documentName?: string; createdBy: string; createdAt: ISODate }
+export interface PublishDelivery { primaryName: string; primaryEmail: string; ccEmails: string[]; message?: string }
+export interface PublishDeliveryResult { shareLink: string; sentTo: string[]; sentAt: ISODate }
+export interface WhatIfResult { lines: { lineId: ID; budget: number; funderReturnLow: number | null; funderReturnHigh: number | null; moicLow: number | null; moicHigh: number | null }[]; summary: ModelSummary }

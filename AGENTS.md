@@ -36,3 +36,5 @@ use the editor.
 - Permissions use `resource:action` keys from the session; `can()` only hides UI, services enforce access and strip hidden fields for published views.
 - Authenticated screens live under the pathless `_shell` layout (client-only, session from the auth service).
 - tsconfig relaxes exactOptionalPropertyTypes / noUncheckedIndexedAccess / noPropertyAccessFromIndexSignature to keep large DTO-heavy code readable.
+- External (funder/firm) users sign in by magic link and must accept the projections disclaimer (recorded by the backend via `auth.acceptDisclaimer`) before the shell renders; their sidebar shows only their portfolio.
+- What-if scenarios call `modelCalculations.whatIf` (non-persisted) so the UI never computes returns; firm updates are attributed settlement sources via `firmUpdates`.
