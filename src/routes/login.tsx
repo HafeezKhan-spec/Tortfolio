@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -21,6 +22,8 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
+  const [show, setShow] = useState(false);
+  const iconInput = "h-11 bg-muted pl-10";
   const login = useMutation({
     mutationFn: () => api.auth.login(email, password),
     onSuccess: (r) => { if (r.mfaChallengeId) navigate({ to: "/mfa", search: { c: r.mfaChallengeId } }); else if (r.session) { setSession(r.session); navigate({ to: "/dashboard" }); } },
@@ -30,30 +33,32 @@ function Login() {
   return (
     <AuthLayout title="Sign in" subtitle="Use the email address your invitation was sent to.">
       <Tabs defaultValue="password">
-        <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="password">Password</TabsTrigger><TabsTrigger value="magic">Magic link</TabsTrigger></TabsList>
+        <TabsList className="grid h-11 w-full grid-cols-2 rounded-full bg-muted p-1 [&>*]:rounded-full [&>*[data-state=active]]:bg-primary [&>*[data-state=active]]:text-primary-foreground"><TabsTrigger value="password">Password</TabsTrigger><TabsTrigger value="magic">Magic link</TabsTrigger></TabsList>
         <TabsContent value="password">
           <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); login.mutate(); }}>
-            <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
-            <Field label={<span className="flex justify-between">Password<Link to="/forgot-password" className="font-normal text-teal hover:underline">Forgot password?</Link></span>}><Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
-            <Button className="w-full" disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}</Button>
+            <Field label="Email"><div className="relative"><Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" className={iconInput} /></div></Field>
+            <Field label={<span className="flex justify-between">Password<Link to="/forgot-password" className="font-normal text-teal hover:underline">Forgot password?</Link></span>}><div className="relative"><Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type={show ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={iconInput + " pr-10"} /><button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></Field>
+            <Button className="group h-11 w-full text-base font-semibold" disabled={login.isPending}>{login.isPending ? <><Loader2 className="animate-spin" />Signing in…</> : <>Sign in<ArrowRight className="transition-transform group-hover:translate-x-1" /></>}</Button>
           </form>
         </TabsContent>
         <TabsContent value="magic">
           {sent ? <p className="mt-4 rounded-md border bg-accent/40 p-3 text-sm">If an account exists for {email}, a sign-in link is on its way.</p> : (
             <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); magic.mutate(); }}>
-              <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-              <Button className="w-full" variant="secondary" disabled={magic.isPending}>Email me a sign-in link</Button>
+              <Field label="Email"><div className="relative"><Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className={iconInput} /></div></Field>
+              <Button className="h-11 w-full" variant="secondary" disabled={magic.isPending}>Email me a sign-in link</Button>
             </form>
           )}
         </TabsContent>
       </Tabs>
       {USE_MOCKS && (
-        <div className="mt-8 rounded-md border border-dashed p-3 text-xs text-muted-foreground">
-          <div className="mb-1 font-medium text-foreground">Mock mode – demo accounts (any password)</div>
-          {["dana@camg.example (Super Admin)", "marcus@camg.example (Builder)", "priya@camg.example (Approver)", "elena@northbridge.example (Funder)", "grace@mercervale.example (Firm)"].map((a) => (
-            <button key={a} type="button" className="block hover:text-foreground" onClick={() => { setEmail(a.split(" ")[0]); setPassword("demo-password"); }}>{a}</button>
-          ))}
-          <div className="mt-1">CAMG accounts ask for MFA: enter any 6 digits.</div>
+        <div className="mt-7 border-t border-border pt-5">
+          <div className="mb-2.5 text-xs font-medium text-muted-foreground">Demo accounts · any password</div>
+          <div className="flex flex-wrap gap-1.5">
+            {[["dana@camg.example", "Super Admin"], ["marcus@camg.example", "Builder"], ["priya@camg.example", "Approver"], ["elena@northbridge.example", "Funder"], ["grace@mercervale.example", "Firm"]].map(([e, r]) => (
+              <button key={e} type="button" title={e} onClick={() => { setEmail(e); setPassword("demo-password"); }} className={"rounded-full border px-3 py-1 text-xs transition-colors hover:border-primary hover:text-foreground " + (email === e ? "border-primary bg-accent text-accent-foreground" : "border-border text-muted-foreground")}>{r}</button>
+            ))}
+          </div>
+          <div className="mt-2.5 text-[11px] text-muted-foreground">CAMG accounts ask for MFA: enter any 6 digits.</div>
         </div>
       )}
     </AuthLayout>
