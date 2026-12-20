@@ -1,8 +1,8 @@
-// MOCK calculation engine. Stands in for the backend calculation service so the UI has values to display.
-// The backend is the source of truth; replace by switching to real services. Never import this from UI components.
+// Server-side calculation engine behind the calculation service. Runs only on the server; UI components
+// never compute figures. Formulas mirror the engine the app has always used, pending the CAMG spec formulas.
 import type { LineCalculation, ModelCalculationResult, ModelLine, StageTiming } from "@/types";
 
-export function mockCalculate(versionId: string, totalBudget: number, lines: ModelLine[], stages: StageTiming[]): ModelCalculationResult {
+export function calculate(versionId: string, totalBudget: number, lines: ModelLine[], stages: StageTiming[]): ModelCalculationResult {
   const byId = new Map(lines.map((l) => [l.id, l]));
   const calcs: LineCalculation[] = lines.map((l) => {
     const stage = stages.find((s) => s.stage === l.caseStage);

@@ -1,4 +1,4 @@
-// Validation rules from the Phase 1 spec. Used by mock services to emulate backend validation; the backend remains authoritative.
+// Validation rules from the Phase 1 spec, shared by the server (authoritative) and the UI (early feedback).
 import type { ReallocationLine, TierRow, VersionStatus } from "@/types";
 
 const EPS = 1e-9;
@@ -35,3 +35,14 @@ export function editActionFor(i: { status: VersionStatus; isLatest: boolean; can
   if (i.status === "APPROVED" || i.status === "PUBLISHED") return { kind: "revision" };
   return { kind: "none" };
 }
+
+/** Password policy for internal (CAMG) accounts. Returns a problem description, or null when acceptable. */
+export function passwordProblem(password: string, email?: string): string | null {
+  if (password.length < 8) return "Use at least 8 characters";
+  if (password.length > 128) return "Use at most 128 characters";
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return "Include at least one letter and one number";
+  const local = email?.split("@")[0].toLowerCase() ?? "";
+  if (local.length >= 4 && password.toLowerCase().includes(local)) return "Do not include your email name in the password";
+  return null;
+}
+export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

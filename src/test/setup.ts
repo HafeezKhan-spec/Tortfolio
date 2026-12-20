@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
+// Server tests run in the Node environment, where there is no window.
+if (typeof window !== "undefined") {
 Object.defineProperty(window, "scrollTo", {
   writable: true,
   value: () => {},
@@ -18,3 +20,4 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+}

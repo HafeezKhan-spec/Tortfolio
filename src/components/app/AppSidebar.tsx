@@ -20,13 +20,13 @@ export function AppSidebar() {
   const path = useRouterState({ select: (r) => r.location.pathname });
   // External users get a focused portfolio navigation; internal workspace tabs are CAMG-only.
   const external = session.scope.orgType !== "CAMG";
-  const items = external ? [{ title: "My portfolio", url: "/dashboard", icon: LayoutDashboard, perm: null }] : MAIN;
+  const items = external ? [session.linkModelId && session.landing ? { title: "Published model", url: session.landing, icon: LineChart, perm: null } : { title: "My portfolio", url: "/dashboard", icon: LayoutDashboard, perm: null }] : MAIN;
   const active = (u: string) => path === u || path.startsWith(u + "/");
-  const isAdmin = can("org:manage") || can("role:manage") || can("settings:manage");
-  const orgUsers = !isAdmin && can("user:manage_org");
+  // Administration is CAMG-only; user, role and permission management belongs to the Super Admin alone.
+  const adminUrl = external ? null : can("org:manage") ? "/admin" : session.isSuperAdmin ? "/admin/users" : can("settings:manage") ? "/admin/settings" : null;
   const admin = [
-    ...(isAdmin ? [{ title: "Admin", url: "/admin", icon: ShieldCheck }] : orgUsers ? [{ title: "Users", url: "/admin/users", icon: ShieldCheck }] : []),
-    ...(can("audit:read") ? [{ title: "Audit Log", url: "/audit", icon: FileClock }] : []),
+    ...(adminUrl ? [{ title: "Admin", url: adminUrl, icon: ShieldCheck }] : []),
+    ...(!external && can("audit:read") ? [{ title: "Audit Log", url: "/audit", icon: FileClock }] : []),
   ];
   return (
     <Sidebar collapsible="icon" className="sidebar-hex">

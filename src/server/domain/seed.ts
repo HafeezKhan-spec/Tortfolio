@@ -1,33 +1,23 @@
-// MOCK in-memory data store with illustrative seed data. Temporary until the backend is connected.
-// Values here are sample placeholders, not CAMG business data.
+// Initial portfolio data, written to the database the first time the server starts against an empty store.
+// It preserves the accounts and records the application has always shipped with (same ids and emails).
+// Values are illustrative sample data, not CAMG business data. No passwords are seeded: see bootstrap.ts.
 import type * as T from "@/types";
+import { EXTERNAL_ALLOWED, PERMISSION_CATALOG, PERMISSION_KEYS } from "@/lib/permissions";
 
-export const PERMISSIONS: T.Permission[] = [
-  ["model:read", "View models"], ["model:create", "Create and duplicate models"], ["model:edit", "Edit draft models"], ["model:submit", "Submit models for review"],
-  ["model:approve", "Approve or return models"], ["model:publish", "Publish and unpublish models"], ["model:reallocate", "Reallocate budgets"],
-  ["tort:read", "View tort library"], ["tort:create", "Create torts"], ["tort:edit", "Edit torts and profiles"], ["tort:archive", "Archive torts"],
-  ["library:manage", "Manage stage timings and intermediaries"], ["firm:read", "View handling law firms"], ["firm:edit", "Maintain firm profiles"],
-  ["document:read", "Download documents"], ["document:upload", "Upload documents"],
-  ["comment:read", "View comments"], ["comment:create", "Create comments"], ["comment:resolve", "Resolve comments"], ["comment:internal", "See internal comments"],
-  ["ai:use", "Use AI assistant"], ["org:manage", "Manage organisations"], ["user:manage", "Manage all users"], ["user:manage_org", "Manage own organisation's users"],
-  ["role:manage", "Manage roles and permissions"], ["settings:manage", "Manage system settings"], ["audit:read", "View audit log"],
-].map(([key, description]) => ({ key, resource: key.split(":")[0], action: key.split(":")[1], description }));
+export const PERMISSIONS: T.Permission[] = PERMISSION_CATALOG.map((p) => ({ key: p.key, resource: p.key.split(":")[0], action: p.key.split(":")[1], description: p.description, module: p.module, level: p.level }));
 
-const ALL = PERMISSIONS.map((p) => p.key);
-const READ = ["model:read", "tort:read", "firm:read", "document:read", "comment:read", "comment:internal", "ai:use"];
-const BUILD = [...READ, "model:create", "model:edit", "model:submit", "model:reallocate", "tort:create", "tort:edit", "tort:archive", "library:manage", "firm:edit", "document:upload", "comment:create", "comment:resolve"];
-const EXT = ["model:read", "tort:read", "firm:read", "document:read", "comment:read", "comment:create", "ai:use"];
+const ALL = PERMISSION_KEYS;
+const READ = ["model:read", "model:export", "tort:read", "firm:read", "document:read", "comment:read", "comment:internal", "ai:use", "audit:read", "audit:export"];
+const BUILD = [...READ.filter((k) => k !== "audit:read" && k !== "audit:export"), "model:create", "model:edit", "model:submit", "model:reallocate", "tort:create", "tort:edit", "tort:archive", "library:manage", "firm:edit", "document:upload", "document:delete", "comment:create", "comment:resolve"];
+const EXT = EXTERNAL_ALLOWED;
 
+/** In-memory shape of the portfolio state for one request. Audit entries live in their own table. */
 export interface DB {
   seq: number; orgs: T.Organisation[]; roles: T.Role[]; users: T.User[]; settings: T.SystemSettings; torts: T.Tort[]; variants: Record<string, T.InclusionVariant[]>;
   profiles: T.TortProfile[]; profileVersions: T.ProfileVersion[]; tierTables: T.TierTable[]; historical: T.HistoricalDataset[]; stages: T.StageTiming[];
   intermediaries: T.Intermediary[]; firms: T.HandlingFirm[]; documents: T.DocumentRef[]; models: T.Model[]; versions: T.ModelVersion[]; lines: T.ModelLine[];
-  threads: T.CommentThread[]; notifications: Record<string, T.AppNotification[]>; audit: T.AuditEntry[]; sessionUserId: string | null;
+  threads: T.CommentThread[]; notifications: Record<string, T.AppNotification[]>; firmUpdates: T.FirmUpdate[]; disclaimers: Record<string, string>;
 }
-
-let db: DB | null = null;
-export const getDb = () => (db ??= seed());
-export const nextId = (p: string) => `${p}_${++getDb().seq}`;
 
 const d = (daysAgo: number) => new Date(Date.UTC(2026, 10, 15) - daysAgo * 86_400_000).toISOString();
 
@@ -36,7 +26,7 @@ function pv(values: Partial<T.ProfileValues>): T.ProfileValues {
     settlementSource: "MANUAL", attorneyFeePct: 0.4, funderSplitPct: 0.4, criteriaNotes: "", sourceNotes: "", ...values };
 }
 
-function seed(): DB {
+export function seed(): { db: DB; audit: T.AuditEntry[] } {
   const orgs: T.Organisation[] = [
     { id: "org_camg", name: "CAMG", type: "CAMG", active: true, createdAt: d(900) },
     { id: "org_f1", name: "Northbridge Capital", type: "FUNDER", active: true, createdAt: d(400) },
@@ -45,13 +35,13 @@ function seed(): DB {
     { id: "org_lf2", name: "Okafor Reyes Trial Lawyers", type: "FIRM", active: true, firmId: "firm_2", createdAt: d(450) },
   ];
   const roles: T.Role[] = [
-    { id: "role_super", name: "Super Admin", description: "Full platform administration", orgType: "CAMG", permissions: ALL, system: true },
+    { id: "role_super", name: "Super Admin", description: "Full platform administration; sole manager of users, roles and permissions", orgType: "CAMG", permissions: ALL, system: true },
     { id: "role_builder", name: "Model Builder", description: "Builds models and maintains the library", orgType: "CAMG", permissions: BUILD },
     { id: "role_approver", name: "Approver", description: "Reviews, approves and publishes models", orgType: "CAMG", permissions: [...BUILD, "model:approve", "model:publish"] },
     { id: "role_viewer", name: "Internal Viewer", description: "Read-only internal access", orgType: "CAMG", permissions: READ },
-    { id: "role_funder_admin", name: "Funder Admin", description: "Manages funder users", orgType: "FUNDER", permissions: [...EXT, "user:manage_org"] },
+    { id: "role_funder_admin", name: "Funder Admin", description: "Primary funder contact; views published models", orgType: "FUNDER", permissions: EXT },
     { id: "role_funder_user", name: "Funder User", description: "Views published models", orgType: "FUNDER", permissions: EXT },
-    { id: "role_firm_admin", name: "Firm Admin", description: "Manages firm users", orgType: "FIRM", permissions: [...EXT, "user:manage_org"] },
+    { id: "role_firm_admin", name: "Firm Admin", description: "Primary firm contact; views shared models", orgType: "FIRM", permissions: EXT },
     { id: "role_firm_user", name: "Firm User", description: "Views firm records", orgType: "FIRM", permissions: EXT },
   ];
   const users: T.User[] = [
@@ -176,5 +166,6 @@ function seed(): DB {
     { id: "au3", user: "Marcus Lee", action: "UPDATE", entityType: "ProfileVersion", entityId: "p_paraquat_f2_v3", at: d(20), before: { costPerCase: 6500 }, after: { costPerCase: 7000 } },
     { id: "au4", user: "Dana Whitfield", action: "INVITE", entityType: "User", entityId: "u_funder2", at: d(2), after: { email: "james@northbridge.example" } },
   ];
-  return { seq: 1000, orgs, roles, users, settings, torts, variants, profiles, profileVersions, tierTables, historical, stages, intermediaries, firms, documents, models, versions, lines, threads, notifications, audit, sessionUserId: null };
+  return { db: { seq: 1000, orgs, roles, users, settings, torts, variants, profiles, profileVersions, tierTables, historical, stages, intermediaries, firms, documents, models, versions, lines, threads, notifications, firmUpdates: [{ id: "fu_1", modelId: "m_1", lineId: "v_1_2_l2", lineName: "AWKO Social Media", firmId: "firm_1", firmName: "Mercer & Vale LLP", contactAttorney: "Grace Mercer", updateDate: d(6),
+      methodology: "Severity-scored weighted average across the firm's signed inventory.", settlementBenchmark: 40000, createdBy: "Marcus Lee", createdAt: d(6) }], disclaimers: {} }, audit };
 }

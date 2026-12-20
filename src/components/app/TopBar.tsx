@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BookOpen, Building2, ChevronDown, LineChart, LogOut, Search, UserCog } from "lucide-react";
+import { Bell, BookOpen, Building2, ChevronDown, KeyRound, LineChart, LogOut, Search, UserCog } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { api, USE_MOCKS } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useAuthed } from "@/lib/session";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -81,14 +81,11 @@ function Notifications() {
   );
 }
 
-const DEV_USERS = [["u_admin", "Super Admin"], ["u_builder", "CAMG Model Builder"], ["u_approver", "CAMG Approver"], ["u_viewer", "Internal Viewer"], ["u_funder", "Funder Admin"], ["u_firm", "Firm Admin"], ["u_firm2", "Firm User (no published models)"]] as const;
-
 export function TopBar() {
-  const { session, signOut, setSession } = useAuthed();
+  const { session, signOut } = useAuthed();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const initials = session.user.name.split(" ").map((p) => p[0]).join("");
-  const switchTo = async (id: string) => { const s = await api.auth.devSignInAs!(id); qc.clear(); setSession(s); navigate({ to: "/dashboard" }); };
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/80 px-4 shadow-[0_1px_0_0_var(--border)] backdrop-blur-xl">
       <SidebarTrigger />
@@ -107,12 +104,7 @@ export function TopBar() {
           <DropdownMenuLabel><div className="text-sm">{session.user.name}</div><div className="text-xs font-normal text-muted-foreground">{session.user.email}</div></DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}><UserCog className="mr-2 h-4 w-4" />Profile</DropdownMenuItem>
-          {USE_MOCKS && (
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>Preview as role (dev)</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>{DEV_USERS.map(([id, label]) => <DropdownMenuItem key={id} onSelect={() => switchTo(id)} className={cn(session.user.id === id && "font-semibold")}>{label}</DropdownMenuItem>)}</DropdownMenuSubContent>
-            </DropdownMenuSub>
-          )}
+          {session.organisation.type === "CAMG" && <DropdownMenuItem onSelect={() => navigate({ to: "/profile", hash: "password" })}><KeyRound className="mr-2 h-4 w-4" />Change password</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={async () => { await qc.cancelQueries(); qc.clear(); await signOut(); navigate({ to: "/login", replace: true }); }}><LogOut className="mr-2 h-4 w-4" />Log out</DropdownMenuItem>
         </DropdownMenuContent>

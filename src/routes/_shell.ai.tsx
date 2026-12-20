@@ -15,7 +15,7 @@ function Ai() {
   const [msgs, setMsgs] = useState<AiMessage[]>([]); const [q, setQ] = useState(""); const end = useRef<HTMLDivElement>(null);
   const ask = useMutation({ mutationFn: (question: string) => api.ai.ask(question, msgs), onSuccess: (m) => setMsgs((x) => [...x, m]), onError: (e) => setMsgs((x) => [...x, { id: `err${x.length}`, role: "assistant", content: `Sorry – ${errMsg(e)}`, createdAt: new Date().toISOString() }]) });
   const send = (text: string) => { if (!text.trim()) return; setMsgs((x) => [...x, { id: `u${x.length}`, role: "user", content: text, createdAt: new Date().toISOString() }]); setQ(""); ask.mutate(text); };
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs.length, ask.isPending]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs.length, ask.isPending]);
   return (
     <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-3xl flex-col">
       <PageHeader title="AI Assistant" description="Read-only. Answers only use records you have permission to see; it cannot create, edit, approve or publish." />

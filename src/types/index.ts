@@ -1,4 +1,4 @@
-// Tortfolio domain types. Shared by service contracts, mock and real implementations, and UI.
+// Tortfolio domain types. Shared by the service contracts, the server (src/server) and the UI.
 export type ID = string;
 export type ISODate = string;
 
@@ -9,14 +9,33 @@ export type OrgType = "CAMG" | "FUNDER" | "FIRM";
 export interface Organisation { id: ID; name: string; type: OrgType; active: boolean; firmId?: ID; createdAt: ISODate }
 
 export interface Role { id: ID; name: string; description: string; orgType: OrgType | "ANY"; permissions: PermissionKey[]; system?: boolean }
-export interface Permission { key: PermissionKey; resource: string; action: string; description: string }
+export interface Permission { key: PermissionKey; resource: string; action: string; description: string; module: string; level: "view" | "create" | "edit" | "delete" | "export" | "approve" }
 
 export type UserStatus = "ACTIVE" | "INVITED" | "DEACTIVATED";
-export interface User { id: ID; name: string; email: string; orgId: ID; roleIds: ID[]; status: UserStatus; lastLoginAt?: ISODate; mfaEnabled: boolean }
+export interface User { id: ID; name: string; email: string; orgId: ID; roleIds: ID[]; status: UserStatus; lastLoginAt?: ISODate; mfaEnabled: boolean;
+  /** Custom permissions granted to this user on top of their roles (Super Admin view only). */
+  permissions?: PermissionKey[];
+  /** Internal users sign in with a password; set by the backend, never the password itself. */
+  hasPassword?: boolean;
+  /** Whether an authenticator app is enrolled for MFA. */
+  mfaEnrolled?: boolean;
+  /** Admin view: MFA applies to this account (internal administrators only). */
+  mfaRequired?: boolean;
+  /** Admin view: the password is a temporary one set by the Super Admin and must be changed at next sign-in. */
+  mustChangePassword?: boolean }
+export interface CreateUserInput { name: string; email: string; orgId: ID; roleIds: ID[]; permissions: PermissionKey[]; password?: string }
+export interface UpdateUserInput { name?: string; orgId?: ID; roleIds?: ID[]; permissions?: PermissionKey[] }
 
 export interface FieldVisibility { hideFirmNames?: boolean; hideIntermediaries?: boolean; hideCostPerCase?: boolean; hideInternalComments?: boolean }
 export interface Session {
-  token: string;
+  /** Sessions are carried in an HttpOnly cookie; the token never reaches browser code. */
+  token?: string;
+  /** Super Admin alone manages users, roles and permissions. */
+  isSuperAdmin?: boolean;
+  /** Set when the session came from a publish link: access is limited to this one model. */
+  linkModelId?: ID;
+  /** Where to go after signing in with a link. */
+  landing?: string;
   user: User;
   organisation: Organisation;
   roles: Role[];
@@ -129,5 +148,14 @@ export interface ApiValidationError { field: string; message: string }
 export interface FirmUpdate { id: ID; modelId: ID; lineId?: ID; lineName?: string; firmId?: ID; firmName: string; contactAttorney: string; updateDate: ISODate;
   methodology: string; settlementBenchmark: number; documentId?: ID; documentName?: string; createdBy: string; createdAt: ISODate }
 export interface PublishDelivery { primaryName: string; primaryEmail: string; ccEmails: string[]; message?: string }
-export interface PublishDeliveryResult { shareLink: string; sentTo: string[]; sentAt: ISODate }
+export interface PublishDeliveryResult { shareLink: string; sentTo: string[]; sentAt: ISODate; /** False when email is not configured: copy the link and send it yourself. */ emailed: boolean }
 export interface WhatIfResult { lines: { lineId: ID; budget: number; funderReturnLow: number | null; funderReturnHigh: number | null; moicLow: number | null; moicHigh: number | null }[]; summary: ModelSummary }
+
+/** A per-recipient, reusable publish link. The token is stored hashed, so the URL is only shown when generated. */
+export interface PublishLink { id: ID; userId: ID; userName: string; email: string; orgName: string; modelId: ID; versionId: ID; createdAt: ISODate; createdBy: string;
+  revokedAt?: ISODate; revokedBy?: string; lastUsedAt?: ISODate; useCount: number; active: boolean }
+export interface PublishLinkRecipient { userId: ID; name: string; email: string; orgName: string; link?: PublishLink }
+export interface PublishLinkCreated { link: PublishLink; url: string }
+/** Next step after a password: replace a temporary password, enter an MFA code, or signed in. */
+export interface LoginResult { passwordChangeChallengeId?: string; mfaChallengeId?: string; session?: Session }
+export interface MfaSetup { enroll: boolean; secret?: string; otpauthUrl?: string; qrDataUrl?: string }

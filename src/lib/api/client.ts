@@ -1,8 +1,8 @@
-// Typed HTTP client for the Tortfolio backend. Base URL from VITE_API_BASE_URL.
+// Typed HTTP client for the Tortfolio server API. The session lives in an HttpOnly cookie, so no token is ever
+// readable from browser code. Base URL defaults to the same-origin /api (override with VITE_API_BASE_URL).
 import type { ApiValidationError } from "@/types";
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
-const TOKEN_KEY = "tortfolio.token";
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public fieldErrors: ApiValidationError[] = []) { super(message); }
@@ -13,23 +13,17 @@ export class ApiError extends Error {
   get isConflict() { return this.status === 409; }
 }
 
-export const tokenStore = {
-  get: () => (typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY)),
-  set: (t: string | null) => { if (typeof window === "undefined") return; t ? window.localStorage.setItem(TOKEN_KEY, t) : window.localStorage.removeItem(TOKEN_KEY); },
-};
-
 type Listener = () => void;
 const unauthorizedListeners = new Set<Listener>();
 export const onUnauthorized = (l: Listener) => { unauthorizedListeners.add(l); return () => unauthorizedListeners.delete(l); };
 
 export async function request<T>(method: string, path: string, body?: unknown, opts: { raw?: boolean } = {}): Promise<T> {
-  const headers: Record<string, string> = {};
-  const token = tokenStore.get();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  // The custom header marks the request as coming from this app (the server rejects cross-site writes without it).
+  const headers: Record<string, string> = { "X-Requested-With": "tortfolio" };
   let payload: BodyInit | undefined;
   if (body instanceof FormData) payload = body;
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
-  const res = await fetch(`${API_BASE_URL}${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_BASE_URL}${path}`, { method, headers, body: payload, credentials: "same-origin" });
   if (!res.ok) {
     let data: { message?: string; errors?: ApiValidationError[] } = {};
     try { data = await res.json(); } catch { /* non-JSON error */ }

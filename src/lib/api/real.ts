@@ -1,27 +1,32 @@
-// Real REST implementations against the Cursor-built backend. Endpoint paths are the integration contract.
+// REST implementations against the Tortfolio server API (src/server/http/routes.ts). Endpoint paths are the integration contract.
 import type { Services } from "./contracts";
-import { http, tokenStore } from "./client";
+import { ApiError, http } from "./client";
 import type * as T from "@/types";
 
 const form = (o: Record<string, string | Blob>) => { const f = new FormData(); Object.entries(o).forEach(([k, v]) => f.append(k, v)); return f; };
 
 export const realServices: Services = {
   auth: {
-    async login(email, password) { const r = await http.post<{ session?: T.Session; mfaChallengeId?: string }>("/auth/login", { email, password }); if (r.session) tokenStore.set(r.session.token); return r; },
+    login: (email, password) => http.post("/auth/login", { email, password }),
+    completePasswordChange: (challengeId, newPassword) => http.post("/auth/password-change", { challengeId, newPassword }),
     requestMagicLink: (email) => http.post("/auth/magic-link", { email }),
-    async verifyMagicLink(token) { const s = await http.post<T.Session>("/auth/magic-link/verify", { token }); tokenStore.set(s.token); return s; },
+    verifyMagicLink: (token) => http.post("/auth/magic-link/verify", { token }),
     acceptDisclaimer: () => http.post("/auth/disclaimer/accept"),
     forgotPassword: (email) => http.post("/auth/forgot-password", { email }),
     resetPassword: (token, password) => http.post("/auth/reset-password", { token, password }),
-    async verifyMfa(challengeId, code) { const s = await http.post<T.Session>("/auth/mfa/verify", { challengeId, code }); tokenStore.set(s.token); return s; },
-    getInvitation: (token) => http.get(`/auth/invitations/${token}`),
-    async acceptInvitation(token, i) { const s = await http.post<T.Session>(`/auth/invitations/${token}/accept`, i); tokenStore.set(s.token); return s; },
-    async getSession() { if (!tokenStore.get()) return null; try { return await http.get<T.Session>("/auth/session"); } catch { return null; } },
-    async logout() { try { await http.post("/auth/logout"); } finally { tokenStore.set(null); } },
+    mfaSetup: (challengeId) => http.post("/auth/mfa/setup", { challengeId }),
+    verifyMfa: (challengeId, code) => http.post("/auth/mfa/verify", { challengeId, code }),
+    changePassword: (currentPassword, newPassword) => http.post("/auth/change-password", { currentPassword, newPassword }),
+    async getSession() { try { return await http.get<T.Session>("/auth/session"); } catch (e) { if (e instanceof ApiError && e.isUnauthorized) return null; throw e; } },
+    logout: () => http.post("/auth/logout"),
   },
   organisations: { list: () => http.get("/organisations"), create: (i) => http.post("/organisations", i), update: (id, i) => http.patch(`/organisations/${id}`, i), setActive: (id, active) => http.patch(`/organisations/${id}`, { active }) },
-  users: { list: (f) => http.get("/users", f), invite: (i) => http.post("/users/invitations", i), update: (id, i) => http.patch(`/users/${id}`, i), deactivate: (id) => http.post(`/users/${id}/deactivate`) },
-  roles: { list: () => http.get("/roles"), create: (i) => http.post("/roles", i), update: (id, i) => http.patch(`/roles/${id}`, i) },
+  users: {
+    list: (f) => http.get("/users", f), create: (i) => http.post("/users", i), update: (id, i) => http.patch(`/users/${id}`, i),
+    setActive: (id, active) => http.post(`/users/${id}/${active ? "activate" : "deactivate"}`),
+    resetPassword: (id, password) => http.post(`/users/${id}/reset-password`, { password }), resetMfa: (id) => http.post(`/users/${id}/reset-mfa`),
+  },
+  roles: { list: () => http.get("/roles"), create: (i) => http.post("/roles", i), update: (id, i) => http.patch(`/roles/${id}`, i), remove: (id) => http.del(`/roles/${id}`) },
   permissions: { list: () => http.get("/permissions"), setRolePermission: (roleId, key, enabled) => http.put(`/roles/${roleId}/permissions/${encodeURIComponent(key)}`, { enabled }) },
   systemSettings: { get: () => http.get("/settings"), update: (i) => http.patch("/settings", i) },
   audit: { list: (f) => http.get("/audit", f) },
@@ -34,6 +39,7 @@ export const realServices: Services = {
     publish: (v, s) => http.post(`/versions/${v}/publish`, s), unpublish: (v) => http.post(`/versions/${v}/unpublish`), deliver: (v, d) => http.post(`/versions/${v}/deliver`, d),
     compare: (a, b) => http.get("/versions/compare", { from: a, to: b }), getPublished: (v) => http.get(`/published/${v}`), getRowVersion: (v) => http.get(`/versions/${v}/row-version`),
   },
+  publishLinks: { list: (v) => http.get(`/versions/${v}/links`), create: (v, userId) => http.post(`/versions/${v}/links`, { userId }), revoke: (id) => http.post(`/links/${id}/revoke`) },
   modelLines: {
     list: (v) => http.get(`/versions/${v}/lines`), add: (v, i) => http.post(`/versions/${v}/lines`, i), update: (id, i) => http.patch(`/lines/${id}`, i), remove: (id) => http.del(`/lines/${id}`),
     reorder: (v, ids) => http.put(`/versions/${v}/lines/order`, { ids }), setGroup: (ids, groupLabel) => http.post("/lines/group", { ids, groupLabel }),

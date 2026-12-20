@@ -1,24 +1,30 @@
-// Typed service contracts. UI code depends ONLY on these interfaces; mock and real implementations both satisfy them.
+// Typed service contracts. UI code depends ONLY on these interfaces; src/lib/api/real.ts implements them over the server API.
 import type * as T from "@/types";
 
 export interface AuthService {
-  login(email: string, password: string): Promise<{ session?: T.Session; mfaChallengeId?: string }>;
+  /** Internal (CAMG) users only. Next step: replace a temporary password, MFA (administrators), or signed in. */
+  login(email: string, password: string): Promise<T.LoginResult>;
+  /** Replaces a temporary password during sign-in, then continues to MFA or a session. */
+  completePasswordChange(challengeId: string, newPassword: string): Promise<T.LoginResult>;
   requestMagicLink(email: string): Promise<void>;
   verifyMagicLink(token: string): Promise<T.Session>;
   acceptDisclaimer(): Promise<T.Session>;
   forgotPassword(email: string): Promise<void>;
   resetPassword(token: string, password: string): Promise<void>;
+  /** First sign-in enrolls an authenticator: returns the secret and QR code to scan. */
+  mfaSetup(challengeId: string): Promise<T.MfaSetup>;
   verifyMfa(challengeId: string, code: string): Promise<T.Session>;
-  getInvitation(token: string): Promise<{ email: string; orgName: string; roleNames: string[] }>;
-  acceptInvitation(token: string, input: { name: string; password: string }): Promise<T.Session>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   getSession(): Promise<T.Session | null>;
   logout(): Promise<void>;
-  /** Dev-only: mock role switcher. Real implementation throws. */
-  devSignInAs?(userId: T.ID): Promise<T.Session>;
 }
 export interface OrganisationsService { list(): Promise<T.Organisation[]>; create(i: Omit<T.Organisation, "id" | "createdAt">): Promise<T.Organisation>; update(id: T.ID, i: Partial<T.Organisation>): Promise<T.Organisation>; setActive(id: T.ID, active: boolean): Promise<T.Organisation> }
-export interface UsersService { list(filter?: { orgId?: T.ID }): Promise<T.User[]>; invite(i: { name: string; email: string; orgId: T.ID; roleIds: T.ID[] }): Promise<T.User>; update(id: T.ID, i: Partial<Pick<T.User, "orgId" | "roleIds" | "name">>): Promise<T.User>; deactivate(id: T.ID): Promise<T.User> }
-export interface RolesService { list(): Promise<T.Role[]>; create(i: Omit<T.Role, "id">): Promise<T.Role>; update(id: T.ID, i: Partial<T.Role>): Promise<T.Role> }
+/** Super Admin only (the server enforces it). */
+export interface UsersService {
+  list(filter?: { orgId?: T.ID }): Promise<T.User[]>; create(i: T.CreateUserInput): Promise<T.User>; update(id: T.ID, i: T.UpdateUserInput): Promise<T.User>;
+  setActive(id: T.ID, active: boolean): Promise<T.User>; resetPassword(id: T.ID, password: string): Promise<T.User>; resetMfa(id: T.ID): Promise<T.User>;
+}
+export interface RolesService { list(): Promise<T.Role[]>; create(i: Omit<T.Role, "id">): Promise<T.Role>; update(id: T.ID, i: Partial<T.Role>): Promise<T.Role>; remove(id: T.ID): Promise<void> }
 export interface PermissionsService { list(): Promise<T.Permission[]>; setRolePermission(roleId: T.ID, key: T.PermissionKey, enabled: boolean): Promise<T.Role> }
 export interface SystemSettingsService { get(): Promise<T.SystemSettings>; update(i: Partial<T.SystemSettings>): Promise<T.SystemSettings> }
 export interface AuditService { list(f?: { user?: string; entityType?: string; action?: string; from?: string; to?: string }): Promise<T.AuditEntry[]> }
@@ -48,6 +54,8 @@ export interface ModelVersionsService {
   /** Poll for concurrent edits by other builders. */
   getRowVersion(versionId: T.ID): Promise<{ rowVersion: number; updatedBy: string }>;
 }
+/** Reusable per-recipient links to one published model, valid until revoked. */
+export interface PublishLinksService { list(versionId: T.ID): Promise<T.PublishLinkRecipient[]>; create(versionId: T.ID, userId: T.ID): Promise<T.PublishLinkCreated>; revoke(linkId: T.ID): Promise<T.PublishLink> }
 export interface ModelLinesService {
   list(versionId: T.ID): Promise<T.ModelLine[]>;
   add(versionId: T.ID, i: { kind: T.LineKind; profileId?: T.ID; displayName?: string; derivedFromLineId?: T.ID; derivedRule?: string; derivedDivisor?: number; groupLabel?: string }): Promise<T.ModelLine>;
@@ -82,7 +90,7 @@ export interface ExportsService { modelPdf(versionId: T.ID): Promise<Blob>; mode
 export interface Services {
   auth: AuthService; organisations: OrganisationsService; users: UsersService; roles: RolesService; permissions: PermissionsService;
   systemSettings: SystemSettingsService; audit: AuditService; dashboard: DashboardService;
-  models: ModelsService; modelVersions: ModelVersionsService; modelLines: ModelLinesService; modelCalculations: ModelCalculationsService; reallocations: ReallocationsService;
+  models: ModelsService; modelVersions: ModelVersionsService; publishLinks: PublishLinksService; modelLines: ModelLinesService; modelCalculations: ModelCalculationsService; reallocations: ReallocationsService;
   torts: TortsService; tortProfiles: TortProfilesService; profileVersions: ProfileVersionsService; tierTables: TierTablesService; historicalDatasets: HistoricalDatasetsService;
   firms: FirmsService; firmUpdates: FirmUpdatesService; intermediaries: IntermediariesService; stageTimings: StageTimingsService; documents: DocumentsService;
   comments: CommentsService; notifications: NotificationsService; search: SearchService; ai: AiService; exports: ExportsService;

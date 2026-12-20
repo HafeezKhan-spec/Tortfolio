@@ -22,7 +22,7 @@ export function DocumentList({ entityType, entityId, kind, uploadLabel = "Upload
       {q.data?.length ? <ul className="divide-y rounded-md border">{q.data.map((d) => (
         <li key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm"><FileText className="h-4 w-4 text-muted-foreground" /><button className="truncate text-left font-medium text-teal hover:underline" onClick={() => open(d.id)}>{d.name}</button>
           <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">{d.kind.replace("_", " ").toLowerCase()} · {d.sizeKb} KB · {date(d.uploadedAt)}</span>
-          {can("document:upload") && <button aria-label="Delete document" onClick={() => confirm(`Delete ${d.name}?`) && rm.mutate(d.id)}><Trash2 className="h-4 w-4 text-destructive" /></button>}</li>))}</ul> : <p className="text-sm text-muted-foreground">No documents.</p>}
+          {can("document:delete") && <button aria-label="Delete document" onClick={() => confirm(`Delete ${d.name}?`) && rm.mutate(d.id)}><Trash2 className="h-4 w-4 text-destructive" /></button>}</li>))}</ul> : <p className="text-sm text-muted-foreground">No documents.</p>}
       {can("document:upload") && <><input ref={ref} type="file" accept=".pdf,.doc,.docx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) up.mutate(f); e.target.value = ""; }} /><Button size="sm" variant="outline" onClick={() => ref.current?.click()} disabled={up.isPending}><Upload className="mr-1.5 h-4 w-4" />{uploadLabel}</Button></>}
     </div>
   );

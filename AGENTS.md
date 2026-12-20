@@ -30,11 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Tortfolio architecture
-- UI talks to the backend only through the typed service contracts in `src/lib/api/contracts.ts`; `src/lib/api/index.ts` picks mock (`mock/`) or REST (`real.ts`) via `VITE_USE_MOCKS`, so the Cursor backend can be swapped in without touching screens.
-- Financial calculations come from the calculation service (mock engine lives only in `src/lib/api/mock/calc.ts`); components only format values, never compute them.
+- UI talks to the backend only through the typed service contracts in `src/lib/api/contracts.ts`, implemented over REST in `real.ts`. There is no browser mock or demo role switching.
+- The backend lives in `src/server` and is served at `/api` by `src/server.ts`: routes in `http/routes.ts`, domain services in `domain/services.ts`, auth in `auth/`, storage in `db/` (Cloudflare D1 binding `DB`, or `node:sqlite` at `TORTFOLIO_DB_PATH` on Node). Integration tests: `src/test/server-rbac.test.ts`.
+- Financial calculations come from the server calculation engine (`src/server/domain/calc.ts`); components only format values, never compute them.
 - Validation rules from the spec live in `src/lib/rules.ts` with tests in `src/test/rules.test.ts`; the backend stays authoritative.
-- Permissions use `resource:action` keys from the session; `can()` only hides UI, services enforce access and strip hidden fields for published views.
+- Permissions use `resource:action` keys from the catalog in `src/lib/permissions.ts` (module × View/Create/Edit/Delete/Export/Approve). The server recomputes them from the database on every request; `can()` and `src/lib/access.ts` only hide UI. Only the Super Admin role manages users, roles and permissions, and nobody can change their own access.
+- Internal (CAMG) users sign in with email, password and TOTP MFA; passwords use PBKDF2. Sessions are HttpOnly cookies; writes need the `X-Requested-With: tortfolio` header. Secrets (GMAIL_USER, GMAIL_APP_PASSWORD, TORTFOLIO_BOOTSTRAP_ADMIN_PASSWORD) come from env only; see `.env.example`.
 - Authenticated screens live under the pathless `_shell` layout (client-only, session from the auth service).
 - tsconfig relaxes exactOptionalPropertyTypes / noUncheckedIndexedAccess / noPropertyAccessFromIndexSignature to keep large DTO-heavy code readable.
-- External (funder/firm) users sign in by magic link and must accept the projections disclaimer (recorded by the backend via `auth.acceptDisclaimer`) before the shell renders; their sidebar shows only their portfolio.
+- External (funder/firm) users sign in by magic link (registered active contacts only; single use, 15 minutes) or by a per-recipient publish link (reusable until revoked, pinned to one published model). Tokens are stored hashed and every issue, use and revocation is audit-logged. They must accept the projections disclaimer (recorded by the backend via `auth.acceptDisclaimer`) before the shell renders; their sidebar shows only their portfolio.
 - What-if scenarios call `modelCalculations.whatIf` (non-persisted) so the UI never computes returns; firm updates are attributed settlement sources via `firmUpdates`.

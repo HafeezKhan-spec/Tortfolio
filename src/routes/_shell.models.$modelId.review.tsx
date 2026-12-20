@@ -8,6 +8,7 @@ import { Loading, PageHeader, Panel, Stat, StatusBadge, ErrorState, Field, errMs
 import { CommentsBox } from "@/components/app/CommentsBox";
 import { LinesTable } from "@/components/app/LinesTable";
 import { VersionDiffView } from "@/components/app/VersionDiffView";
+import { PublishLinksPanel } from "@/components/app/PublishLinksPanel";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_shell/models/$modelId/review")({
 
 function Review() {
   const { modelId } = Route.useParams(); const { v } = Route.useSearch();
-  const { can } = useAuthed(); const qc = useQueryClient();
+  const { can, session } = useAuthed(); const qc = useQueryClient();
   const model = useQuery({ queryKey: ["model", modelId], queryFn: () => api.models.get(modelId) });
   const versions = useQuery({ queryKey: ["versions", modelId], queryFn: () => api.modelVersions.list(modelId) });
   const vid = v ?? model.data?.latestVersionId;
@@ -37,9 +38,11 @@ function Review() {
   const calc = useQuery({ queryKey: ["calc", vid], queryFn: () => api.modelCalculations.calculate(vid!), enabled: !!vid });
   const diff = useQuery({ queryKey: ["diff", prev?.id, vid], queryFn: () => api.modelVersions.compare(prev!.id, vid!), enabled: !!prev && !!vid });
   const firms = useQuery({ queryKey: ["firms"], queryFn: () => api.firms.list() });
+  const audienceUsers = useQuery({ queryKey: ["users", "audience"], queryFn: () => api.users.list().catch(() => []), enabled: can("model:publish") || !!session.isSuperAdmin });
   const [returnOpen, setReturnOpen] = useState(false); const [comment, setComment] = useState("");
   const [pub, setPub] = useState<PublishSettings | null>(null);
-  const [send, setSend] = useState(true);
+  const canShare = can("model:share");
+  const [send, setSend] = useState(canShare);
   const [dl, setDl] = useState<PublishDelivery & { cc: string }>({ primaryName: "", primaryEmail: "", ccEmails: [], cc: "" });
   const [sent, setSent] = useState<PublishDeliveryResult | null>(null);
   const done = (msg: string) => { toast.success(msg); ["versions", "version", "model", "models", "dashboard", "notifications"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); };
@@ -48,6 +51,7 @@ function Review() {
   const publish = useMutation({
     mutationFn: async (s: PublishSettings) => {
       const delivery: PublishDelivery = { primaryName: dl.primaryName.trim(), primaryEmail: dl.primaryEmail.trim(), ccEmails: dl.cc.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean), message: dl.message };
+      if (send && !canShare) throw new Error("You don't have permission to send publish links");
       if (send && (!delivery.primaryName || !delivery.primaryEmail)) throw new Error("Enter the primary recipient's name and email, or turn off sending");
       await api.modelVersions.publish(vid!, s);
       return send ? api.modelVersions.deliver(vid!, delivery) : null;
@@ -61,7 +65,11 @@ function Review() {
   if (model.error || lines.error) return <ErrorState error={model.error ?? lines.error} />;
   if (!ver) return <ErrorState error={new Error("Version not found")} />;
   const lineFirmIds = [...new Set(lines.data!.map((l) => l.firmId).filter(Boolean))] as string[];
-  const startPublish = () => (setDl((d) => ({ ...d, primaryName: d.primaryName || model.data!.funderName || "" })), setPub(ver.publish ?? { audienceFunder: !!model.data!.funderOrgId, audienceFirmIds: [], visibility: { hideFirmNames: false, hideIntermediaries: true, hideCostPerCase: true, hideInternalComments: true } }));
+  const startPublish = () => {
+    const contact = audienceUsers.data?.find((u) => u.orgId === model.data?.funderOrgId && u.status === "ACTIVE");
+    setDl((d) => ({ ...d, primaryName: d.primaryName || contact?.name || model.data!.funderName || "", primaryEmail: d.primaryEmail || contact?.email || "" }));
+    setPub(ver.publish ?? { audienceFunder: !!model.data!.funderOrgId, audienceFirmIds: [], visibility: { hideFirmNames: false, hideIntermediaries: true, hideCostPerCase: true, hideInternalComments: true } });
+  };
   const s = calc.data?.summary;
   return (
     <>
@@ -77,6 +85,7 @@ function Review() {
         <Stat label="Total budget" value={money(ver.totalBudget)} /><Stat label="Lines budget" value={money(s?.linesBudget)} tone={s && Math.abs(s.budgetMismatch) >= 1 ? "warning" : undefined} />
         <Stat label="MOIC low" value={moic(s?.moicLow)} tone="accent" /><Stat label="MOIC high" value={moic(s?.moicHigh)} tone="accent" />
       </div>
+      {ver.status === "PUBLISHED" && canShare && <PublishLinksPanel versionId={ver.id} />}
       <Panel title="Model lines" className="mt-6" bodyClassName="p-0"><LinesTable lines={lines.data!} calcs={new Map((calc.data?.lines ?? []).map((c) => [c.lineId, c]))} summary={s} /></Panel>
       <section className="mt-6"><h2 className="mb-3 text-sm font-semibold">{prev ? `Changes since v${prev.number} (previous version)` : "Previous version"}</h2>{prev ? (diff.data ? <VersionDiffView diff={diff.data} /> : <Loading />) : <p className="text-sm text-muted-foreground">This is the first version.</p>}</section>
       <div className="mt-6 grid gap-4 xl:grid-cols-2">
@@ -100,25 +109,25 @@ function Review() {
             {([["hideFirmNames", "Hide handling law firm names"], ["hideIntermediaries", "Hide intermediary names"], ["hideCostPerCase", "Hide cost per case"], ["hideInternalComments", "Hide CAMG internal comments"]] as const).map(([k, l]) => <label key={k} className="flex items-center justify-between py-1">{l}<Switch checked={pub.visibility[k]} onCheckedChange={(c) => setPub({ ...pub, visibility: { ...pub.visibility, [k]: c } })} /></label>)}
             <p className="mt-1 text-xs text-muted-foreground">Hidden fields are removed from the data sent to external users.</p>
           </div>
-          <div className="rounded-lg border p-3">
+          {canShare && <div className="rounded-lg border p-3">
             <label className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" />Send to funder</span><Switch checked={send} onCheckedChange={setSend} /></label>
             {send && <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
               <Field label="Primary recipient name" error={fieldErr(publish.error, "primaryName")}><Input value={dl.primaryName} onChange={(e) => setDl({ ...dl, primaryName: e.target.value })} /></Field>
               <Field label="Primary recipient email" error={fieldErr(publish.error, "primaryEmail")}><Input type="email" value={dl.primaryEmail} onChange={(e) => setDl({ ...dl, primaryEmail: e.target.value })} /></Field>
               <Field label="CC (comma separated)" className="sm:col-span-2" error={fieldErr(publish.error, "ccEmails")}><Input value={dl.cc} onChange={(e) => setDl({ ...dl, cc: e.target.value })} placeholder="rep@camg.example, cfo@funder.example" /></Field>
               <Field label="Message (optional)" className="sm:col-span-2"><Textarea rows={2} value={dl.message ?? ""} onChange={(e) => setDl({ ...dl, message: e.target.value })} /></Field>
-              <p className="text-xs text-muted-foreground sm:col-span-2">Recipients get a secure one-click link. You'll also get a shareable link for your sales rep.</p>
+              <p className="text-xs text-muted-foreground sm:col-span-2">The primary recipient must be an active user in the audience above. Their dashboard lists this model after they open the link. CC addresses get a notice without the link and cannot sign in with it.</p>
             </div>}
-          </div>
+          </div>}
         </div>)}
-        <DialogFooter><Button variant="ghost" onClick={() => setPub(null)}>Cancel</Button><Button disabled={!pub || (!pub.audienceFunder && !pub.audienceFirmIds.length) || publish.isPending} onClick={() => publish.mutate(pub!)}>{send ? "Publish & send" : "Publish"}</Button></DialogFooter>
+        <DialogFooter><Button variant="ghost" onClick={() => setPub(null)}>Cancel</Button><Button disabled={!pub || (!pub.audienceFunder && !pub.audienceFirmIds.length) || publish.isPending} onClick={() => publish.mutate(pub!)}>{send && canShare ? "Publish & send" : "Publish"}</Button></DialogFooter>
       </DialogContent></Dialog>
 
       <Dialog open={!!sent} onOpenChange={(o) => !o && setSent(null)}><DialogContent>
-        <DialogHeader><DialogTitle>Sent to the funder</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{sent?.emailed ? "Sent to the funder" : "Link ready to send"}</DialogTitle></DialogHeader>
         {sent && <div className="space-y-3 text-sm">
-          <p>Delivered to {sent.sentTo.join(", ")}.</p>
-          <Field label="Shareable magic link"><div className="flex gap-2"><Input readOnly value={sent.shareLink} className="font-mono text-xs" /><Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { void navigator.clipboard.writeText(sent.shareLink); toast.success("Link copied"); }}><Copy className="h-4 w-4" /></Button></div></Field>
+          {sent.emailed ? <p>Emailed to {sent.sentTo.join(", ")}.</p> : <p className="rounded-md border bg-muted/40 p-2.5">Email delivery isn't configured on this server, so nothing was emailed. Copy the link below and send it to {sent.sentTo[0]} yourself.</p>}
+          <Field label="Publish link (works until revoked)"><div className="flex gap-2"><Input readOnly value={sent.shareLink} className="font-mono text-xs" /><Button variant="outline" size="icon" aria-label="Copy link" onClick={() => { void navigator.clipboard.writeText(sent.shareLink); toast.success("Link copied"); qc.invalidateQueries({ queryKey: ["publish-links"] }); }}><Copy className="h-4 w-4" /></Button></div></Field>
         </div>}
         <DialogFooter><Button onClick={() => setSent(null)}>Done</Button></DialogFooter>
       </DialogContent></Dialog>
