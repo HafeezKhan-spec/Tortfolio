@@ -22,3 +22,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Production (Railway)
+
+See [DEPLOY.md](./DEPLOY.md) for the Node production build, SQLite volume, Gmail API OAuth setup and Railway configuration.

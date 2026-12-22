@@ -13,6 +13,7 @@ export interface Sql {
   batch(stmts: Stmt[]): Promise<void>;
   exec(sql: string): Promise<void>;
   readonly kind: "d1" | "sqlite";
+  close?(): void;
 }
 
 interface D1Like {
@@ -32,7 +33,7 @@ function d1Driver(db: D1Like): Sql {
   };
 }
 
-interface SqliteDb { exec(sql: string): void; prepare(sql: string): { all(...p: unknown[]): unknown[]; get(...p: unknown[]): unknown; run(...p: unknown[]): { changes: number | bigint } } }
+interface SqliteDb { exec(sql: string): void; close(): void; prepare(sql: string): { all(...p: unknown[]): unknown[]; get(...p: unknown[]): unknown; run(...p: unknown[]): { changes: number | bigint } } }
 
 function sqliteDriver(db: SqliteDb): Sql {
   return {
@@ -47,6 +48,7 @@ function sqliteDriver(db: SqliteDb): Sql {
       catch (e) { db.exec("ROLLBACK"); throw e; }
     },
     async exec(sql) { db.exec(sql); },
+    close() { db.close(); },
   };
 }
 
@@ -57,6 +59,12 @@ export async function openDatabase(opts: { sqlitePath?: string } = {}): Promise<
   const d1 = envBinding<D1Like>("DB");
   if (d1 && typeof d1.prepare === "function") return d1Driver(d1);
   const path = opts.sqlitePath ?? envVar("TORTFOLIO_DB_PATH") ?? ".data/tortfolio.sqlite";
+  if (!opts.sqlitePath && (envVar("RAILWAY_ENVIRONMENT") || envVar("RAILWAY_PROJECT_ID"))) {
+    const normalised = path.replace(/\\/g, "/");
+    if (normalised !== ":memory:" && !normalised.startsWith("/data/")) {
+      console.warn("[tortfolio] On Railway, set TORTFOLIO_DB_PATH=/data/tortfolio.sqlite and mount a volume at /data so the database survives restarts.");
+    }
+  }
   let mod: { DatabaseSync: new (p: string) => SqliteDb };
   try {
     const spec = "node:sqlite";

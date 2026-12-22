@@ -8,7 +8,7 @@ export function bindEnv(env: unknown) {
   if (env && typeof env === "object") bound = env as Record<string, unknown>;
 }
 
-// On Node (local dev), read a git-ignored .env file once so GMAIL_* and friends work without exporting them.
+// On Node (local dev), read a git-ignored .env file once so Google OAuth and friends work without exporting them.
 let dotenvTried = false;
 function loadDotenv() {
   dotenvTried = true;
