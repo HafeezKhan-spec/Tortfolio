@@ -3,6 +3,7 @@
 import { openDatabase, type Sql } from "./db/driver";
 import { Store } from "./db/store";
 import { bootstrapSuperAdmin } from "./bootstrap";
+import { envVar } from "./env";
 import { HttpError } from "./errors";
 import { setCtx, type RequestCtx } from "./domain/context";
 import { resolveSession } from "./auth/sessions";
@@ -30,16 +31,28 @@ function json(status: number, body: unknown, extra: Record<string, string> = {})
   return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { ...securityHeaders, ...(status === 204 ? {} : { "Content-Type": "application/json" }), ...extra } });
 }
 
+/** Public origin behind Railway's proxy. Falls back to the request URL for local development. */
+function publicOrigin(request: Request, url: URL) {
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (host && proto) return `${proto}://${host}`;
+  const configured = envVar("APP_BASE_URL")?.replace(/\/+$/, "");
+  if (configured) return configured;
+  return url.origin;
+}
+
 export async function handleApi(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.slice(API_PREFIX.length) || "/";
   const method = request.method.toUpperCase();
+  const siteOrigin = publicOrigin(request, url);
 
   // CSRF: state-changing requests must come from this origin and carry the app's custom header,
   // which browsers will not attach cross-site without a CORS preflight (and none is granted).
   if (method !== "GET" && method !== "HEAD") {
     const origin = request.headers.get("origin");
-    if (request.headers.get("x-requested-with") !== "tortfolio" || (origin && origin !== url.origin)) return json(403, { message: "Request blocked" });
+    const allowed = origin === siteOrigin || origin === url.origin;
+    if (request.headers.get("x-requested-with") !== "tortfolio" || (origin && !allowed)) return json(403, { message: "Request blocked" });
   }
   const match = matchRoute(method, path);
   if (!match) return json(404, { message: "Not found" });
@@ -58,7 +71,7 @@ export async function handleApi(request: Request): Promise<Response> {
   try { st = await store(); } catch (e) { console.error("[api] database unavailable:", e); return json(503, { message: e instanceof Error ? e.message : "Database unavailable" }); }
 
   return serial(async () => {
-    const c: RequestCtx = { db: await st.load(), sql: st.sql, session: null, origin: url.origin, pending: [] };
+    const c: RequestCtx = { db: await st.load(), sql: st.sql, session: null, origin: siteOrigin, pending: [] };
     const cookies = (): Record<string, string> => (c.setCookie ? { "Set-Cookie": c.setCookie } : {});
     setCtx(c);
     try {
