@@ -92,18 +92,13 @@ export interface McpStatus { mcpAccess: boolean; connections: McpConnection[] }
 export interface McpAdminOverview {
   users: { id: string; name: string; email: string; mcpAccess: boolean }[];
   connections: { userId: string; userName: string; clientId: string; connectedAt: string; lastActivity: string | null }[];
-  activity: { id: string; at: string; user_id: string | null; user_name: string; tool: string; ok: number; entity_type: string | null; entity_id: string | null; detail: string | null; confirmation_id: string | null }[];
-  pending: { id: string; user_id: string; tool: string; preview_json: string; status: string; created_at: number; expires_at: number }[];
+  activity: { id: string; at: string; user_id: string | null; user_name: string; tool: string; ok: number; entity_type: string | null; entity_id: string | null; detail: string | null }[];
 }
-export interface McpConfirmationView { id: string; tool: string; status: string; preview: Record<string, unknown>; expiresAt: string }
 export interface McpService {
   status(): Promise<McpStatus>;
   disconnect(): Promise<{ ok: boolean }>;
   admin(): Promise<McpAdminOverview>;
   revoke(userId: T.ID): Promise<{ ok: boolean }>;
-  confirmation(id: T.ID): Promise<McpConfirmationView>;
-  approve(id: T.ID): Promise<{ id: string; status: string }>;
-  reject(id: T.ID): Promise<{ id: string; status: string }>;
 }
 
 export interface Services {

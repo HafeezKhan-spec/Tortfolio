@@ -19,7 +19,7 @@ function McpAdmin() {
   });
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (<>
-    <PageHeader title="Administration" description="MCP Access is granted on the Users screen. This page shows connections, confirmations and tool activity." />
+    <PageHeader title="Administration" description="MCP Access is granted on the Users screen. This page shows connections and tool activity." />
     <AdminNav />
     <div className="mb-4 rounded-xl border bg-card p-5 text-sm shadow-panel">
       <div className="font-medium">Connect Claude</div>
@@ -37,10 +37,6 @@ function McpAdmin() {
         <Panel title="Connected accounts" bodyClassName="overflow-x-auto p-0">
           <table className="w-full text-sm"><thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-4 py-2 text-left font-medium">User</th><th className="text-left font-medium">Client</th><th className="text-left font-medium">Connected</th><th className="text-left font-medium">Last activity</th></tr></thead>
             <tbody>{data.connections.length ? data.connections.map((c) => <tr key={`${c.userId}-${c.clientId}-${c.connectedAt}`} className="border-t"><td className="px-4 py-2">{c.userName}</td><td className="text-xs">{c.clientId}</td><td className="text-xs">{dateTime(c.connectedAt)}</td><td className="text-xs">{c.lastActivity ? dateTime(c.lastActivity) : "—"}</td></tr>) : <tr><td className="px-4 py-3 text-muted-foreground" colSpan={4}>No active Claude connections.</td></tr>}</tbody></table>
-        </Panel>
-        <Panel title="Pending confirmations" bodyClassName="overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-4 py-2 text-left font-medium">Tool</th><th className="text-left font-medium">User</th><th className="text-left font-medium">Status</th><th className="text-left font-medium">Expires</th></tr></thead>
-            <tbody>{data.pending.length ? data.pending.map((p) => <tr key={p.id} className="border-t"><td className="px-4 py-2">{p.tool}</td><td>{data.users.find((u) => u.id === p.user_id)?.name ?? p.user_id}</td><td>{p.status}</td><td className="text-xs">{dateTime(new Date(p.expires_at).toISOString())}</td></tr>) : <tr><td className="px-4 py-3 text-muted-foreground" colSpan={4}>No pending confirmations.</td></tr>}</tbody></table>
         </Panel>
         <Panel title="Tool usage" bodyClassName="overflow-x-auto p-0">
           <table className="w-full text-sm"><thead className="bg-muted/60 text-xs text-muted-foreground"><tr><th className="px-4 py-2 text-left font-medium">When</th><th className="text-left font-medium">User</th><th className="text-left font-medium">Tool</th><th className="text-left font-medium">Result</th><th className="text-left font-medium">Record</th></tr></thead>

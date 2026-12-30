@@ -55,7 +55,7 @@ function Consent() {
       <div className="space-y-4 text-sm">
         <p>Signed in as <span className="font-medium">{session.name}</span> ({session.email}).</p>
         <p>After approval, Claude will return to <span className="font-medium">{redirectHost}</span>.</p>
-        <p className="text-muted-foreground">Claude can only do what your Tortfolio account is already allowed to do. Data-changing actions still need a separate confirmation in Tortfolio.</p>
+        <p className="text-muted-foreground">Claude can only do what your Tortfolio account is already allowed to do.</p>
         {blocked && <FieldError>{blocked}</FieldError>}
         {error && <FieldError>{error}</FieldError>}
         <div className="flex gap-2">

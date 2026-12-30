@@ -1,6 +1,6 @@
 // Database schema. Security data (credentials, sessions, tokens, publish links, audit) is relational;
 // portfolio entities (models, torts, lines…) are stored as JSON documents keyed by collection and id.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -124,7 +124,16 @@ CREATE TABLE IF NOT EXISTS mcp_activity (
   confirmation_id TEXT
 );
 CREATE INDEX IF NOT EXISTS mcp_activity_at ON mcp_activity (at);
-CREATE INDEX IF NOT EXISTS mcp_activity_user ON mcp_activity (user_id)
+CREATE INDEX IF NOT EXISTS mcp_activity_user ON mcp_activity (user_id);
+CREATE TABLE IF NOT EXISTS mcp_writes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  tool TEXT NOT NULL,
+  args_hash TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mcp_writes_lookup ON mcp_writes (user_id, tool, args_hash, created_at)
 `;
 
 /** Upgrades for databases created by an earlier schema version (each runs once, in order). */
@@ -158,5 +167,12 @@ export const UPGRADES: Record<number, string[]> = {
     )`,
     "CREATE INDEX IF NOT EXISTS mcp_activity_at ON mcp_activity (at)",
     "CREATE INDEX IF NOT EXISTS mcp_activity_user ON mcp_activity (user_id)",
+  ],
+  4: [
+    `CREATE TABLE IF NOT EXISTS mcp_writes (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL, tool TEXT NOT NULL,
+      args_hash TEXT NOT NULL, result_json TEXT NOT NULL, created_at INTEGER NOT NULL
+    )`,
+    "CREATE INDEX IF NOT EXISTS mcp_writes_lookup ON mcp_writes (user_id, tool, args_hash, created_at)",
   ],
 };

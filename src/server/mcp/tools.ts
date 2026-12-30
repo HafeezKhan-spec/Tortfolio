@@ -9,7 +9,6 @@ export interface ToolDef {
   description: string;
   write: boolean;
   inputSchema: Record<string, unknown>;
-  preview?: (args: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>;
   run: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -20,8 +19,8 @@ const bool = (description: string) => ({ type: "boolean", description });
 
 const read = (name: string, description: string, properties: Record<string, unknown>, required: string[], run: ToolDef["run"]): ToolDef =>
   ({ name, description, write: false, inputSchema: obj(properties, required), run });
-const write = (name: string, description: string, properties: Record<string, unknown>, required: string[], run: ToolDef["run"], preview?: ToolDef["preview"]): ToolDef =>
-  ({ name, description, write: true, inputSchema: obj(properties, required), run, preview });
+const write = (name: string, description: string, properties: Record<string, unknown>, required: string[], run: ToolDef["run"]): ToolDef =>
+  ({ name, description, write: true, inputSchema: obj(properties, required), run });
 
 const s = (args: Record<string, unknown>, key: string) => {
   const v = args[key];
@@ -68,35 +67,29 @@ export const MCP_TOOLS: ToolDef[] = [
   }),
 
   write("create_model", "Create a draft financial model.", { name: str("Model name"), totalBudget: num("Total budget"), funderOrgId: str("Optional funder organisation id"), tortIds: { type: "array", items: { type: "string" } } }, ["name", "totalBudget"],
-    (a) => services.models.create({ name: s(a, "name"), totalBudget: n(a, "totalBudget"), funderOrgId: opt(a, "funderOrgId"), tortIds: Array.isArray(a.tortIds) ? a.tortIds.map(String) : [] }),
-    (a) => ({ action: "Create model", name: a.name, totalBudget: a.totalBudget, funderOrgId: a.funderOrgId ?? null, tortIds: a.tortIds ?? [] })),
+    (a) => services.models.create({ name: s(a, "name"), totalBudget: n(a, "totalBudget"), funderOrgId: opt(a, "funderOrgId"), tortIds: Array.isArray(a.tortIds) ? a.tortIds.map(String) : [] })),
   write("update_model", "Rename a model or change its funder.", { modelId: str("Model id"), name: str("New name"), funderOrgId: str("Funder organisation id") }, ["modelId"],
-    (a) => services.models.update(s(a, "modelId"), { name: opt(a, "name"), funderOrgId: opt(a, "funderOrgId") }),
-    async (a) => ({ action: "Update model", current: await services.models.get(s(a, "modelId")), proposed: { name: a.name, funderOrgId: a.funderOrgId } })),
+    (a) => services.models.update(s(a, "modelId"), { name: opt(a, "name"), funderOrgId: opt(a, "funderOrgId") })),
   write("duplicate_model", "Duplicate a model version.", { sourceVersionId: str("Source version id"), name: str("New model name"), funderOrgId: str("Optional funder"), refreshFromLibrary: bool("Refresh lines from the library") }, ["sourceVersionId", "name"],
     (a) => services.models.duplicate({ sourceVersionId: s(a, "sourceVersionId"), name: s(a, "name"), funderOrgId: opt(a, "funderOrgId"), refreshFromLibrary: a.refreshFromLibrary === true })),
   write("create_revision", "Create a new draft revision from an existing version.", { modelId: str("Model id"), fromVersionId: str("Source version id") }, ["modelId", "fromVersionId"],
     (a) => services.modelVersions.createRevision(s(a, "modelId"), s(a, "fromVersionId"))),
   write("update_version", "Change a draft version budget or footnotes.", { versionId: str("Version id"), totalBudget: num("Total budget"), footnotes: { type: "array", items: { type: "string" } }, rowVersion: num("Current row version") }, ["versionId", "rowVersion"],
-    (a) => services.modelVersions.update(s(a, "versionId"), { totalBudget: a.totalBudget === undefined ? undefined : n(a, "totalBudget"), footnotes: Array.isArray(a.footnotes) ? a.footnotes.map(String) : undefined, rowVersion: n(a, "rowVersion") }),
-    async (a) => ({ action: "Update draft version", current: await services.modelVersions.get(s(a, "versionId")), proposed: { totalBudget: a.totalBudget, footnotes: a.footnotes } })),
+    (a) => services.modelVersions.update(s(a, "versionId"), { totalBudget: a.totalBudget === undefined ? undefined : n(a, "totalBudget"), footnotes: Array.isArray(a.footnotes) ? a.footnotes.map(String) : undefined, rowVersion: n(a, "rowVersion") })),
   write("add_line", "Add a line to a draft version.", { versionId: str("Version id"), kind: str("STANDARD, RESERVE or DERIVED"), profileId: str("Profile id"), displayName: str("Display name"), derivedFromLineId: str("Source line"), derivedRule: str("Rule"), derivedDivisor: num("Divisor") }, ["versionId"],
     (a) => services.modelLines.add(s(a, "versionId"), { kind: (opt(a, "kind") ?? "STANDARD") as T.LineKind, profileId: opt(a, "profileId"), displayName: opt(a, "displayName"), derivedFromLineId: opt(a, "derivedFromLineId"), derivedRule: opt(a, "derivedRule"), derivedDivisor: a.derivedDivisor === undefined ? undefined : n(a, "derivedDivisor") })),
   write("update_line", "Change a draft line budget, spent amount or financial assumptions.", { lineId: str("Line id"), budget: num("Budget"), spent: num("Spent"), attritionPct: num("Attrition as a decimal"), costPerCase: num("Cost per case"), settlementLow: num("Settlement low"), settlementHigh: num("Settlement high"), attorneyFeePct: num("Attorney fee"), funderSplitPct: num("Funder split"), overrideReason: str("Reason for overriding library values") }, ["lineId"],
-    (a) => services.modelLines.update(s(a, "lineId"), a),
-    (a) => ({ action: "Update model line", lineId: a.lineId, proposed: a, warning: "Financial figures will be recalculated by Tortfolio after this change." })),
+    (a) => services.modelLines.update(s(a, "lineId"), a)),
   write("remove_line", "Remove a line from a draft version.", { lineId: str("Line id") }, ["lineId"], async (a) => { await services.modelLines.remove(s(a, "lineId")); return { ok: true }; }),
   write("reorder_lines", "Reorder lines on a draft version.", { versionId: str("Version id"), ids: { type: "array", items: { type: "string" } } }, ["versionId", "ids"], async (a) => { await services.modelLines.reorder(s(a, "versionId"), a.ids); return { ok: true }; }),
   write("submit_version", "Submit a draft for review.", { versionId: str("Version id") }, ["versionId"], (a) => services.modelVersions.submit(s(a, "versionId"))),
   write("approve_version", "Approve a version in review.", { versionId: str("Version id") }, ["versionId"], (a) => services.modelVersions.approve(s(a, "versionId"))),
   write("return_version", "Return a version in review to draft.", { versionId: str("Version id"), comment: str("Required comment") }, ["versionId", "comment"], (a) => services.modelVersions.returnToDraft(s(a, "versionId"), s(a, "comment"))),
   write("publish_version", "Publish an approved version.", { versionId: str("Version id"), audienceFunder: bool("Share with the funder"), audienceFirmIds: { type: "array", items: { type: "string" } }, visibility: { type: "object" } }, ["versionId"],
-    (a) => services.modelVersions.publish(s(a, "versionId"), a),
-    async (a) => ({ action: "Publish version", version: await services.modelVersions.get(s(a, "versionId")), audienceFunder: a.audienceFunder, audienceFirmIds: a.audienceFirmIds, warning: "Publishing makes the model visible to the selected audience." })),
+    (a) => services.modelVersions.publish(s(a, "versionId"), a)),
   write("unpublish_version", "Unpublish a published version.", { versionId: str("Version id") }, ["versionId"], (a) => services.modelVersions.unpublish(s(a, "versionId"))),
   write("deliver_version", "Email a published model to an authorised recipient.", { versionId: str("Version id"), primaryName: str("Recipient name"), primaryEmail: str("Recipient email"), ccEmails: { type: "array", items: { type: "string" } }, message: str("Optional message") }, ["versionId", "primaryName", "primaryEmail"],
-    async (a) => { const sent = await services.modelVersions.deliver(s(a, "versionId"), a); return { sentTo: sent.sentTo, sentAt: sent.sentAt, emailed: sent.emailed, linkIssued: true }; },
-    (a) => ({ action: "Send published model", to: a.primaryEmail, cc: a.ccEmails ?? [], warning: "This sends email through the existing Gmail delivery path. The personal link is not returned to Claude." })),
+    async (a) => { const sent = await services.modelVersions.deliver(s(a, "versionId"), a); return { sentTo: sent.sentTo, sentAt: sent.sentAt, emailed: sent.emailed, linkIssued: true }; }),
   read("list_publish_links", "List publish-link recipients for a version.", { versionId: str("Version id") }, ["versionId"], (a) => services.publishLinks.list(s(a, "versionId"))),
   write("create_publish_link", "Create a publish link for an authorised recipient. The raw link is returned once and is not stored in MCP logs.", { versionId: str("Version id"), userId: str("Recipient user id") }, ["versionId", "userId"],
     async (a) => { const created = await services.publishLinks.create(s(a, "versionId"), { userId: s(a, "userId") }); return { linkId: created.link.id, userId: created.link.userId, email: created.link.email, urlIssued: true }; }),

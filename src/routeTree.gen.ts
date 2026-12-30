@@ -39,7 +39,6 @@ import { Route as ShellLibraryStagesRouteImport } from './routes/_shell.library.
 import { Route as ShellModelsIndexRouteImport } from './routes/_shell.models.index'
 import { Route as ShellModelsNewRouteImport } from './routes/_shell.models.new'
 import { Route as ShellPublishedVersionIdRouteImport } from './routes/_shell.published.$versionId'
-import { Route as McpConfirmIdRouteImport } from './routes/mcp.confirm.$id'
 import { Route as ShellLibraryTortIdIndexRouteImport } from './routes/_shell.library.$tortId.index'
 import { Route as ShellModelsModelIdIndexRouteImport } from './routes/_shell.models.$modelId.index'
 import { Route as ShellModelsModelIdCompareRouteImport } from './routes/_shell.models.$modelId.compare'
@@ -198,11 +197,6 @@ const ShellPublishedVersionIdRoute = ShellPublishedVersionIdRouteImport.update({
   path: '/published/$versionId',
   getParentRoute: () => ShellRoute,
 } as any)
-const McpConfirmIdRoute = McpConfirmIdRouteImport.update({
-  id: '/mcp/confirm/$id',
-  path: '/mcp/confirm/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ShellLibraryTortIdIndexRoute = ShellLibraryTortIdIndexRouteImport.update({
   id: '/library/$tortId/',
   path: '/library/$tortId/',
@@ -270,7 +264,6 @@ export interface FileRoutesByFullPath {
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
-  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/admin/': typeof ShellAdminIndexRoute
   '/firms/': typeof ShellFirmsIndexRoute
   '/library/': typeof ShellLibraryIndexRoute
@@ -309,7 +302,6 @@ export interface FileRoutesByTo {
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
-  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/admin': typeof ShellAdminIndexRoute
   '/firms': typeof ShellFirmsIndexRoute
   '/library': typeof ShellLibraryIndexRoute
@@ -350,7 +342,6 @@ export interface FileRoutesById {
   '/_shell/library/stages': typeof ShellLibraryStagesRoute
   '/_shell/models/new': typeof ShellModelsNewRoute
   '/_shell/published/$versionId': typeof ShellPublishedVersionIdRoute
-  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/_shell/admin/': typeof ShellAdminIndexRoute
   '/_shell/firms/': typeof ShellFirmsIndexRoute
   '/_shell/library/': typeof ShellLibraryIndexRoute
@@ -391,7 +382,6 @@ export interface FileRouteTypes {
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
-    | '/mcp/confirm/$id'
     | '/admin/'
     | '/firms/'
     | '/library/'
@@ -430,7 +420,6 @@ export interface FileRouteTypes {
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
-    | '/mcp/confirm/$id'
     | '/admin'
     | '/firms'
     | '/library'
@@ -470,7 +459,6 @@ export interface FileRouteTypes {
     | '/_shell/library/stages'
     | '/_shell/models/new'
     | '/_shell/published/$versionId'
-    | '/mcp/confirm/$id'
     | '/_shell/admin/'
     | '/_shell/firms/'
     | '/_shell/library/'
@@ -495,7 +483,6 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   InviteTokenRoute: typeof InviteTokenRoute
   OauthConsentRoute: typeof OauthConsentRoute
-  McpConfirmIdRoute: typeof McpConfirmIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -710,13 +697,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellPublishedVersionIdRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/mcp/confirm/$id': {
-      id: '/mcp/confirm/$id'
-      path: '/mcp/confirm/$id'
-      fullPath: '/mcp/confirm/$id'
-      preLoaderRoute: typeof McpConfirmIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_shell/library/$tortId/': {
       id: '/_shell/library/$tortId/'
       path: '/library/$tortId'
@@ -843,7 +823,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   InviteTokenRoute: InviteTokenRoute,
   OauthConsentRoute: OauthConsentRoute,
-  McpConfirmIdRoute: McpConfirmIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

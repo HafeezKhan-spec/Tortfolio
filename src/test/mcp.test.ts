@@ -1,5 +1,5 @@
 // @vitest-environment node
-// MCP OAuth, access control, confirmation and calculation checks against the real handlers.
+// MCP OAuth, access control, write execution and calculation checks against the real handlers.
 import { beforeAll, describe, expect, it } from "vitest";
 import { handleApi, overrideDatabase } from "@/server/api";
 import { openDatabase, type Sql } from "@/server/db/driver";
@@ -130,7 +130,9 @@ describe("MCP discovery and access", { timeout: 20_000 }, () => {
     const names = (listed.data.result.tools as { name: string }[]).map((t) => t.name);
     expect(names).toContain("whoami");
     expect(names).toContain("what_if");
-    expect(MCP_TOOLS.length).toBeGreaterThan(40);
+    expect(names).toHaveLength(86);
+    expect(MCP_TOOLS).toHaveLength(86);
+    expect(names.some((n) => /password|mfa/i.test(n))).toBe(false);
     const who = await rpc(tokens.access_token, "tools/call", { name: "whoami", arguments: {} });
     expect(who.status, JSON.stringify(who.data)).toBe(200);
     expect(JSON.stringify(who.data)).toContain("dana@camg.example");
@@ -160,7 +162,7 @@ describe("MCP discovery and access", { timeout: 20_000 }, () => {
   });
 });
 
-describe("MCP tools, confirmation and calculations", { timeout: 20_000 }, () => {
+describe("MCP tools, writes and calculations", { timeout: 20_000 }, () => {
   it("runs a temporary attrition what-if without saving", async () => {
     const tokens = await connect(admin);
     await rpc(tokens.access_token, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } });
@@ -177,24 +179,44 @@ describe("MCP tools, confirmation and calculations", { timeout: 20_000 }, () => 
     expect(payload.summary.moicHigh).toBe(calc.data.summary.moicHigh);
   });
 
-  it("requires a user confirmation, rejects replay of a changed action, and runs once", async () => {
+  it("runs an authorised write immediately and returns the same result on an identical retry", async () => {
     const tokens = await connect(admin);
     await rpc(tokens.access_token, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } });
-    const preview = await rpc(tokens.access_token, "tools/call", { name: "mark_notification_read", arguments: { all: true } });
-    const pending = JSON.parse(preview.data.result.content[0].text);
-    expect(pending.needsConfirmation).toBe(true);
-    expect(pending.confirmationUrl).toContain("/mcp/confirm/");
-    const blocked = await rpc(tokens.access_token, "tools/call", { name: "mark_notification_read", arguments: { all: true, confirmationToken: pending.confirmationToken } });
-    expect(blocked.data.result.isError).toBe(true);
-    expect((await admin.post(`/mcp/confirmations/${pending.confirmationId}/approve`)).status).toBe(200);
-    const changed = await rpc(tokens.access_token, "tools/call", { name: "mark_notification_read", arguments: { id: "n_other", confirmationToken: pending.confirmationToken } });
-    expect(changed.data.result.isError).toBe(true);
-    const ran = await rpc(tokens.access_token, "tools/call", { name: "mark_notification_read", arguments: { all: true, confirmationToken: pending.confirmationToken } });
-    expect(ran.data.result.isError).not.toBe(true);
-    const replay = await rpc(tokens.access_token, "tools/call", { name: "mark_notification_read", arguments: { all: true, confirmationToken: pending.confirmationToken } });
+    const before = await sql.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'threads'");
+    const created = await rpc(tokens.access_token, "tools/call", { name: "create_comment", arguments: { modelId: "m_1", versionId: "v_1_2", targetLabel: "MCP write", body: "Direct MCP comment" } });
+    expect(created.status, JSON.stringify(created.data)).toBe(200);
+    expect(created.data.result.isError).not.toBe(true);
+    const payload = JSON.parse(created.data.result.content[0].text);
+    expect(payload.id).toBeTruthy();
+    const listed = await admin.get("/comments");
+    expect((listed.data as { id: string }[]).some((t) => t.id === payload.id)).toBe(true);
+    const after = await sql.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'threads'");
+    expect(after!.n).toBe((before?.n ?? 0) + 1);
+    const replay = await rpc(tokens.access_token, "tools/call", { name: "create_comment", arguments: { modelId: "m_1", versionId: "v_1_2", targetLabel: "MCP write", body: "Direct MCP comment" } });
     expect(replay.data.result.isError).not.toBe(true);
+    expect(JSON.parse(replay.data.result.content[0].text).id).toBe(payload.id);
+    const replayed = await sql.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'threads'");
+    expect(replayed!.n).toBe(after!.n);
+    const failed = await rpc(tokens.access_token, "tools/call", { name: "create_comment", arguments: { modelId: "m_1", versionId: "v_1_2", targetLabel: "MCP write", body: "" } });
+    expect(failed.data.result.isError).toBe(true);
+    const unchanged = await sql.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'threads'");
+    expect(unchanged!.n).toBe(after!.n);
+    expect((await admin.get("/mcp/confirmations/missing")).status).toBe(404);
     const activity = await sql.first<{ n: number }>("SELECT COUNT(*) AS n FROM mcp_activity");
     expect(activity!.n).toBeGreaterThan(0);
+  });
+
+  it("refuses MCP writes the signed-in account cannot perform in Tortfolio", async () => {
+    const created = await admin.post("/users", { name: "Mcp Builder", email: "mcpbuilder@camg.example", orgId: "org_camg", roleIds: ["role_builder"], permissions: [], password: "Builder-Pass-77", mcpAccess: true });
+    expect(created.status).toBe(200);
+    const builder = await staffLogin("mcpbuilder@camg.example", "Builder-Pass-77");
+    const tokens = await connect(builder);
+    await rpc(tokens.access_token, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+    const denied = await rpc(tokens.access_token, "tools/call", { name: "approve_version", arguments: { versionId: "v_1_2" } });
+    expect(denied.status, JSON.stringify(denied.data)).toBe(200);
+    expect(denied.data.result.isError).toBe(true);
+    const version = await admin.get("/versions/v_1_2");
+    expect(version.data.status).not.toBe("APPROVED");
   });
 
   it("revokes MCP tokens as soon as Super Admin turns MCP Access off", async () => {

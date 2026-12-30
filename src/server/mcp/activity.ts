@@ -14,10 +14,10 @@ export function redact(value: unknown): unknown {
   return value;
 }
 
-export async function logMcpActivity(sql: Sql, entry: { userId?: string; userName: string; tool: string; ok: boolean; entityType?: string; entityId?: string; detail?: unknown; confirmationId?: string }) {
+export async function logMcpActivity(sql: Sql, entry: { userId?: string; userName: string; tool: string; ok: boolean; entityType?: string; entityId?: string; detail?: unknown }) {
   await sql.run(
-    "INSERT INTO mcp_activity (id, at, user_id, user_name, tool, ok, entity_type, entity_id, detail, confirmation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO mcp_activity (id, at, user_id, user_name, tool, ok, entity_type, entity_id, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     nextId("ma"), now(), entry.userId ?? null, entry.userName, entry.tool, entry.ok ? 1 : 0, entry.entityType ?? null, entry.entityId ?? null,
-    entry.detail === undefined ? null : JSON.stringify(redact(entry.detail)), entry.confirmationId ?? null,
+    entry.detail === undefined ? null : JSON.stringify(redact(entry.detail)),
   );
 }

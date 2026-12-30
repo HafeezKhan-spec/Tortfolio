@@ -21,7 +21,7 @@ function Mfa() {
   // First sign-in: the server hands out a new authenticator secret to enrol before the first code is accepted.
   const setup = useQuery({ queryKey: ["mfa-setup", c], queryFn: () => api.auth.mfaSetup(c), enabled: !!c, retry: false, staleTime: Infinity });
   const enroll = setup.data?.enroll;
-  const m = useMutation({ mutationFn: () => api.auth.verifyMfa(c, code), onSuccess: (s) => { setSession(s); const next = sessionStorage.getItem("tf_login_next"); if (next && (next.startsWith("/oauth/") || next.startsWith("/mcp/confirm/"))) { sessionStorage.removeItem("tf_login_next"); window.location.assign(next); return; } navigate({ to: "/dashboard" }); } });
+  const m = useMutation({ mutationFn: () => api.auth.verifyMfa(c, code), onSuccess: (s) => { setSession(s); const next = sessionStorage.getItem("tf_login_next"); if (next && next.startsWith("/oauth/")) { sessionStorage.removeItem("tf_login_next"); window.location.assign(next); return; } navigate({ to: "/dashboard" }); } });
   return (
     <AuthLayout title={enroll ? "Set up two-step verification" : "Two-step verification"} subtitle={enroll ? "Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…), then enter the 6-digit code it shows." : "Enter the 6-digit code from your authenticator app."}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>

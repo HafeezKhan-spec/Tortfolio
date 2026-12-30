@@ -5,7 +5,7 @@ type Go = (o: { to: string; search?: Record<string, string>; replace?: boolean }
 const safeNext = () => {
   if (typeof window === "undefined") return "";
   const next = new URLSearchParams(window.location.search).get("next") ?? sessionStorage.getItem("tf_login_next") ?? "";
-  return next.startsWith("/oauth/") || next.startsWith("/mcp/confirm/") ? next : "";
+  return next.startsWith("/oauth/") ? next : "";
 };
 export function continueLogin(r: LoginResult, navigate: Go, setSession: (s: Session) => void) {
   const next = safeNext();

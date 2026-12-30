@@ -75,6 +75,5 @@ export const realServices: Services = {
   exports: { modelPdf: (v) => http.blob(`/versions/${v}/export.pdf`), modelXlsx: (v) => http.blob(`/versions/${v}/export.xlsx`), auditCsv: (f) => http.blob("/audit/export.csv", f) },
   mcp: {
     status: () => http.get("/mcp/status"), disconnect: () => http.post("/mcp/disconnect"), admin: () => http.get("/mcp/admin"), revoke: (userId) => http.post(`/mcp/admin/revoke/${userId}`),
-    confirmation: (id) => http.get(`/mcp/confirmations/${id}`), approve: (id) => http.post(`/mcp/confirmations/${id}/approve`), reject: (id) => http.post(`/mcp/confirmations/${id}/reject`),
   },
 };

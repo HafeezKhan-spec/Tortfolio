@@ -2,7 +2,7 @@
 import { authService } from "../auth/service";
 import { services as S } from "../domain/services";
 import { invalid } from "../errors";
-import { approveOwnConfirmation, disconnectOwnMcp, getConfirmationForUser, mcpAdminOverview, mcpStatus, rejectOwnConfirmation, revokeUserMcp } from "../mcp/admin";
+import { disconnectOwnMcp, mcpAdminOverview, mcpStatus, revokeUserMcp } from "../mcp/admin";
 
 export interface Req { params: Record<string, string>; query: URLSearchParams; body: Record<string, unknown>; form?: FormData }
 type Handler = (r: Req) => Promise<unknown>;
@@ -143,14 +143,11 @@ add("POST", "/notifications/:id/read", (r) => S.notifications.markRead(r.params.
 add("GET", "/search", (r) => S.search.query(q(r, "q") ?? ""));
 add("POST", "/ai/ask", (r) => S.ai.ask(r.body.question));
 
-// MCP management. Access grants stay on the user screens; these routes only show status, confirm actions and revoke tokens.
+// MCP management. Access grants stay on the user screens; these routes only show status and revoke tokens.
 add("GET", "/mcp/status", () => mcpStatus());
 add("POST", "/mcp/disconnect", () => disconnectOwnMcp());
 add("GET", "/mcp/admin", () => mcpAdminOverview());
 add("POST", "/mcp/admin/revoke/:id", (r) => revokeUserMcp(r.params.id));
-add("GET", "/mcp/confirmations/:id", (r) => getConfirmationForUser(r.params.id));
-add("POST", "/mcp/confirmations/:id/approve", (r) => approveOwnConfirmation(r.params.id));
-add("POST", "/mcp/confirmations/:id/reject", (r) => rejectOwnConfirmation(r.params.id));
 
 export function matchRoute(method: string, path: string): { route: Route; params: Record<string, string> } | { allowed: string[] } | null {
   const allowed: string[] = [];
