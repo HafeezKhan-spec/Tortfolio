@@ -6,6 +6,7 @@ import type { DB } from "../domain/seed";
 import { seed } from "../domain/seed";
 import type { Sql, Stmt } from "./driver";
 import { SCHEMA, SCHEMA_VERSION, UPGRADES } from "./schema";
+import { defaultMcpAccess } from "../auth/rbac";
 
 const LISTS = ["orgs", "roles", "users", "torts", "profiles", "profileVersions", "tierTables", "historical", "stages", "intermediaries", "firms", "documents", "models", "versions", "lines", "threads", "firmUpdates"] as const;
 const MAPS = ["variants", "notifications", "disclaimers"] as const;
@@ -48,11 +49,11 @@ export class Store {
   async migrate(): Promise<boolean> {
     await this.sql.exec(SCHEMA);
     const v = await this.sql.first<{ value: string }>("SELECT value FROM meta WHERE key = 'schema_version'");
-    if (v) { await this.upgrade(Number(v.value)); return false; }
+    if (v) { await this.upgrade(Number(v.value)); await this.seedMcpAccess(); return false; }
     const { db, audit } = seed();
     const stmts = diff(new Map(), serialise(db));
     audit.forEach((a) => stmts.push(auditInsert(a)));
-    stmts.push({ sql: "INSERT INTO meta (key, value) VALUES ('rev', '1')" }, { sql: "INSERT INTO meta (key, value) VALUES ('schema_version', ?)", params: [String(SCHEMA_VERSION)] });
+    stmts.push({ sql: "INSERT INTO meta (key, value) VALUES ('rev', '1')" }, { sql: "INSERT INTO meta (key, value) VALUES ('schema_version', ?)", params: [String(SCHEMA_VERSION)] }, { sql: "INSERT INTO meta (key, value) VALUES ('mcp_access_seeded', '1')" });
     await this.sql.batch(stmts);
     return true;
   }
@@ -99,4 +100,18 @@ export class Store {
 
   /** Drops in-memory state, e.g. after a request failed part-way through mutating it. */
   invalidate() { this.cache = null; }
+
+  /** Writes the initial MCP Access grant onto existing users once. Later Super Admin changes are left alone. */
+  private async seedMcpAccess() {
+    const done = await this.sql.first<{ value: string }>("SELECT value FROM meta WHERE key = 'mcp_access_seeded'");
+    if (done) return;
+    const db = await this.load();
+    let changed = false;
+    for (const u of db.users) {
+      if (u.mcpAccess === undefined) { u.mcpAccess = defaultMcpAccess(db, u); changed = true; }
+    }
+    if (changed) await this.save(db);
+    await this.sql.run("INSERT INTO meta (key, value) VALUES ('mcp_access_seeded', '1')");
+    this.invalidate();
+  }
 }

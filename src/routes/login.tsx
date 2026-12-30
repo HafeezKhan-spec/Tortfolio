@@ -13,6 +13,7 @@ import { continueLogin } from "@/lib/login-flow";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (s: Record<string, unknown>): { next?: string } => (typeof s.next === "string" && s.next ? { next: s.next } : {}),
   head: () => ({ meta: [{ title: "Sign in – Tortfolio" }, { name: "description", content: "Sign in to Tortfolio." }, { property: "og:title", content: "Sign in – Tortfolio" }, { property: "og:description", content: "Sign in to Tortfolio." }] }),
   component: Login,
 });

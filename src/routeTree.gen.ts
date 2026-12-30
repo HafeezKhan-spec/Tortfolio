@@ -23,7 +23,9 @@ import { Route as ShellCommentsRouteImport } from './routes/_shell.comments'
 import { Route as ShellDashboardRouteImport } from './routes/_shell.dashboard'
 import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as ShellAdminIndexRouteImport } from './routes/_shell.admin.index'
+import { Route as ShellAdminMcpRouteImport } from './routes/_shell.admin.mcp'
 import { Route as ShellAdminPermissionsRouteImport } from './routes/_shell.admin.permissions'
 import { Route as ShellAdminRolesRouteImport } from './routes/_shell.admin.roles'
 import { Route as ShellAdminSettingsRouteImport } from './routes/_shell.admin.settings'
@@ -37,6 +39,7 @@ import { Route as ShellLibraryStagesRouteImport } from './routes/_shell.library.
 import { Route as ShellModelsIndexRouteImport } from './routes/_shell.models.index'
 import { Route as ShellModelsNewRouteImport } from './routes/_shell.models.new'
 import { Route as ShellPublishedVersionIdRouteImport } from './routes/_shell.published.$versionId'
+import { Route as McpConfirmIdRouteImport } from './routes/mcp.confirm.$id'
 import { Route as ShellLibraryTortIdIndexRouteImport } from './routes/_shell.library.$tortId.index'
 import { Route as ShellModelsModelIdIndexRouteImport } from './routes/_shell.models.$modelId.index'
 import { Route as ShellModelsModelIdCompareRouteImport } from './routes/_shell.models.$modelId.compare'
@@ -114,9 +117,19 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShellAdminIndexRoute = ShellAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellAdminMcpRoute = ShellAdminMcpRouteImport.update({
+  id: '/admin/mcp',
+  path: '/admin/mcp',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellAdminPermissionsRoute = ShellAdminPermissionsRouteImport.update({
@@ -185,6 +198,11 @@ const ShellPublishedVersionIdRoute = ShellPublishedVersionIdRouteImport.update({
   path: '/published/$versionId',
   getParentRoute: () => ShellRoute,
 } as any)
+const McpConfirmIdRoute = McpConfirmIdRouteImport.update({
+  id: '/mcp/confirm/$id',
+  path: '/mcp/confirm/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShellLibraryTortIdIndexRoute = ShellLibraryTortIdIndexRouteImport.update({
   id: '/library/$tortId/',
   path: '/library/$tortId/',
@@ -240,6 +258,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof ShellDashboardRoute
   '/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/admin/mcp': typeof ShellAdminMcpRoute
   '/admin/permissions': typeof ShellAdminPermissionsRoute
   '/admin/roles': typeof ShellAdminRolesRoute
   '/admin/settings': typeof ShellAdminSettingsRoute
@@ -250,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/admin/': typeof ShellAdminIndexRoute
   '/firms/': typeof ShellFirmsIndexRoute
   '/library/': typeof ShellLibraryIndexRoute
@@ -276,6 +297,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof ShellDashboardRoute
   '/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/admin/mcp': typeof ShellAdminMcpRoute
   '/admin/permissions': typeof ShellAdminPermissionsRoute
   '/admin/roles': typeof ShellAdminRolesRoute
   '/admin/settings': typeof ShellAdminSettingsRoute
@@ -286,6 +309,7 @@ export interface FileRoutesByTo {
   '/library/stages': typeof ShellLibraryStagesRoute
   '/models/new': typeof ShellModelsNewRoute
   '/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/admin': typeof ShellAdminIndexRoute
   '/firms': typeof ShellFirmsIndexRoute
   '/library': typeof ShellLibraryIndexRoute
@@ -314,6 +338,8 @@ export interface FileRoutesById {
   '/_shell/dashboard': typeof ShellDashboardRoute
   '/_shell/profile': typeof ShellProfileRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/_shell/admin/mcp': typeof ShellAdminMcpRoute
   '/_shell/admin/permissions': typeof ShellAdminPermissionsRoute
   '/_shell/admin/roles': typeof ShellAdminRolesRoute
   '/_shell/admin/settings': typeof ShellAdminSettingsRoute
@@ -324,6 +350,7 @@ export interface FileRoutesById {
   '/_shell/library/stages': typeof ShellLibraryStagesRoute
   '/_shell/models/new': typeof ShellModelsNewRoute
   '/_shell/published/$versionId': typeof ShellPublishedVersionIdRoute
+  '/mcp/confirm/$id': typeof McpConfirmIdRoute
   '/_shell/admin/': typeof ShellAdminIndexRoute
   '/_shell/firms/': typeof ShellFirmsIndexRoute
   '/_shell/library/': typeof ShellLibraryIndexRoute
@@ -352,6 +379,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/profile'
     | '/invite/$token'
+    | '/oauth/consent'
+    | '/admin/mcp'
     | '/admin/permissions'
     | '/admin/roles'
     | '/admin/settings'
@@ -362,6 +391,7 @@ export interface FileRouteTypes {
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
+    | '/mcp/confirm/$id'
     | '/admin/'
     | '/firms/'
     | '/library/'
@@ -388,6 +418,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/profile'
     | '/invite/$token'
+    | '/oauth/consent'
+    | '/admin/mcp'
     | '/admin/permissions'
     | '/admin/roles'
     | '/admin/settings'
@@ -398,6 +430,7 @@ export interface FileRouteTypes {
     | '/library/stages'
     | '/models/new'
     | '/published/$versionId'
+    | '/mcp/confirm/$id'
     | '/admin'
     | '/firms'
     | '/library'
@@ -425,6 +458,8 @@ export interface FileRouteTypes {
     | '/_shell/dashboard'
     | '/_shell/profile'
     | '/invite/$token'
+    | '/oauth/consent'
+    | '/_shell/admin/mcp'
     | '/_shell/admin/permissions'
     | '/_shell/admin/roles'
     | '/_shell/admin/settings'
@@ -435,6 +470,7 @@ export interface FileRouteTypes {
     | '/_shell/library/stages'
     | '/_shell/models/new'
     | '/_shell/published/$versionId'
+    | '/mcp/confirm/$id'
     | '/_shell/admin/'
     | '/_shell/firms/'
     | '/_shell/library/'
@@ -458,6 +494,8 @@ export interface RootRouteChildren {
   MfaRoute: typeof MfaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  OauthConsentRoute: typeof OauthConsentRoute
+  McpConfirmIdRoute: typeof McpConfirmIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -560,11 +598,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_shell/admin/': {
       id: '/_shell/admin/'
       path: '/admin'
       fullPath: '/admin/'
       preLoaderRoute: typeof ShellAdminIndexRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/admin/mcp': {
+      id: '/_shell/admin/mcp'
+      path: '/admin/mcp'
+      fullPath: '/admin/mcp'
+      preLoaderRoute: typeof ShellAdminMcpRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/admin/permissions': {
@@ -658,6 +710,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellPublishedVersionIdRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/mcp/confirm/$id': {
+      id: '/mcp/confirm/$id'
+      path: '/mcp/confirm/$id'
+      fullPath: '/mcp/confirm/$id'
+      preLoaderRoute: typeof McpConfirmIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_shell/library/$tortId/': {
       id: '/_shell/library/$tortId/'
       path: '/library/$tortId'
@@ -716,6 +775,7 @@ interface ShellRouteChildren {
   ShellCommentsRoute: typeof ShellCommentsRoute
   ShellDashboardRoute: typeof ShellDashboardRoute
   ShellProfileRoute: typeof ShellProfileRoute
+  ShellAdminMcpRoute: typeof ShellAdminMcpRoute
   ShellAdminPermissionsRoute: typeof ShellAdminPermissionsRoute
   ShellAdminRolesRoute: typeof ShellAdminRolesRoute
   ShellAdminSettingsRoute: typeof ShellAdminSettingsRoute
@@ -745,6 +805,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellCommentsRoute: ShellCommentsRoute,
   ShellDashboardRoute: ShellDashboardRoute,
   ShellProfileRoute: ShellProfileRoute,
+  ShellAdminMcpRoute: ShellAdminMcpRoute,
   ShellAdminPermissionsRoute: ShellAdminPermissionsRoute,
   ShellAdminRolesRoute: ShellAdminRolesRoute,
   ShellAdminSettingsRoute: ShellAdminSettingsRoute,
@@ -781,6 +842,8 @@ const rootRouteChildren: RootRouteChildren = {
   MfaRoute: MfaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   InviteTokenRoute: InviteTokenRoute,
+  OauthConsentRoute: OauthConsentRoute,
+  McpConfirmIdRoute: McpConfirmIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

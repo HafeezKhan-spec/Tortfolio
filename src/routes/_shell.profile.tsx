@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Field, PageHeader, Panel, errMsg, fieldErr } from "@/components/app/common";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,22 @@ function Profile() {
     <Panel className="max-w-2xl"><dl className="divide-y">{rows.map(([k, v]) => <div key={k} className="grid grid-cols-3 py-2.5 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="col-span-2">{v}</dd></div>)}</dl>
       <details className="mt-4 text-xs text-muted-foreground"><summary className="cursor-pointer">Effective permissions ({session.permissions.length})</summary><div className="mt-2 flex flex-wrap gap-1">{session.permissions.map((p) => <code key={p} className="rounded bg-muted px-1.5 py-0.5">{p}</code>)}</div></details>
     </Panel>
+    {internal && <McpConnection />}
     {internal && <ChangePassword email={session.user.email} />}</>);
+}
+
+function McpConnection() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["mcp-status"], queryFn: () => api.mcp.status() });
+  const disconnect = useMutation({ mutationFn: () => api.mcp.disconnect(), onSuccess: () => { toast.success("Claude disconnected"); void qc.invalidateQueries({ queryKey: ["mcp-status"] }); }, onError: (e) => toast.error(errMsg(e)) });
+  if (!q.data) return null;
+  return (
+    <div className="mt-4 max-w-2xl"><Panel title="Claude connection">
+      <p className="text-sm">{q.data.mcpAccess ? "MCP Access is enabled for your account." : "MCP Access is not enabled for your account."}</p>
+      {q.data.connections.length ? <ul className="mt-3 space-y-1 text-xs text-muted-foreground">{q.data.connections.map((c) => <li key={`${c.clientId}-${c.connectedAt}`}>Connected {dateTime(c.connectedAt)}{c.lastActivity ? ` · last activity ${dateTime(c.lastActivity)}` : ""}</li>)}</ul> : <p className="mt-2 text-xs text-muted-foreground">No active Claude authorisation.</p>}
+      {!!q.data.connections.length && <Button className="mt-3" variant="outline" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>Disconnect Claude</Button>}
+    </Panel></div>
+  );
 }
 
 function ChangePassword({ email }: { email: string }) {

@@ -14,7 +14,7 @@ describe("screen access", () => {
   const funder = session({ orgType: "FUNDER", perms: ["model:read", "comment:read"] });
 
   it("keeps user, role and permission management to the Super Admin", () => {
-    for (const p of ["/admin/users", "/admin/roles", "/admin/permissions"]) {
+    for (const p of ["/admin/users", "/admin/roles", "/admin/permissions", "/admin/mcp"]) {
       expect(canOpen(admin, p)).toBe(true);
       expect(canOpen(viewer, p)).toBe(false);
       expect(canOpen(session({ perms: ["user:manage", "role:manage"] }), p)).toBe(false); // never trust a permission list alone

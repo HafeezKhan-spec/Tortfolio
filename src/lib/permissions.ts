@@ -58,6 +58,9 @@ export const EXTERNAL_ALLOWED = ["model:read", "model:export", "document:read", 
  *  The Super Admin holds them all; Model Builder, Approver and Internal Viewer hold none. */
 export const ADMIN_PERMISSIONS = ["user:manage", "role:manage", "org:manage", "settings:manage"];
 export const requiresMfa = (permissions: readonly string[]) => permissions.some((k) => ADMIN_PERMISSIONS.includes(k));
+/** Administrator for MCP Access defaults: Super Admin, or any internal user with organisation or settings management. */
+export const isAdministratorPermissions = (permissions: readonly string[], isSuperAdmin = false) =>
+  isSuperAdmin || permissions.includes("org:manage") || permissions.includes("settings:manage");
 
 export const isGrantable = (key: string, orgType: "CAMG" | "FUNDER" | "FIRM" | "ANY") =>
   PERMISSION_KEYS.includes(key) && (orgType === "CAMG" || EXTERNAL_ALLOWED.includes(key));

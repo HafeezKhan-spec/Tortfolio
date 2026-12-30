@@ -16,6 +16,8 @@ export const randomId = (prefix: string) => `${prefix}_${b64url(randomBytes(9)).
 
 /** Tokens are stored only as SHA-256 hashes. */
 export async function sha256Hex(s: string) { return hex(await subtle().digest("SHA-256", enc.encode(s))); }
+/** PKCE S256 challenge: BASE64URL(SHA256(verifier)). */
+export async function sha256B64url(s: string) { return b64url(new Uint8Array(await subtle().digest("SHA-256", enc.encode(s)))); }
 
 export function timingSafeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;

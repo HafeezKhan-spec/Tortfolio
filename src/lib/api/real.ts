@@ -45,7 +45,7 @@ export const realServices: Services = {
     reorder: (v, ids) => http.put(`/versions/${v}/lines/order`, { ids }), setGroup: (ids, groupLabel) => http.post("/lines/group", { ids, groupLabel }),
     revertOverride: (id, field) => http.del(`/lines/${id}/overrides/${field}`), updateToLatest: (id) => http.post(`/lines/${id}/update-library`), updateAllToLatest: (v) => http.post(`/versions/${v}/lines/update-library`),
   },
-  modelCalculations: { calculate: (v) => http.get(`/versions/${v}/calculation`), whatIf: (v, budgets) => http.post(`/versions/${v}/what-if`, { budgets }) },
+  modelCalculations: { calculate: (v) => http.get(`/versions/${v}/calculation`), whatIf: (v, budgets, attrition) => http.post(`/versions/${v}/what-if`, { budgets, attrition }) },
   firmUpdates: {
     list: (f) => http.get(`/models/${f.modelId}/firm-updates`, f.lineId ? { lineId: f.lineId } : undefined),
     create: ({ file, ...i }) => http.post(`/models/${i.modelId}/firm-updates`, form({ data: JSON.stringify(i), ...(file ? { file } : {}) })),
@@ -73,4 +73,8 @@ export const realServices: Services = {
   search: { query: (q) => http.get("/search", { q }) },
   ai: { ask: (question, history) => http.post("/ai/ask", { question, history }) },
   exports: { modelPdf: (v) => http.blob(`/versions/${v}/export.pdf`), modelXlsx: (v) => http.blob(`/versions/${v}/export.xlsx`), auditCsv: (f) => http.blob("/audit/export.csv", f) },
+  mcp: {
+    status: () => http.get("/mcp/status"), disconnect: () => http.post("/mcp/disconnect"), admin: () => http.get("/mcp/admin"), revoke: (userId) => http.post(`/mcp/admin/revoke/${userId}`),
+    confirmation: (id) => http.get(`/mcp/confirmations/${id}`), approve: (id) => http.post(`/mcp/confirmations/${id}/approve`), reject: (id) => http.post(`/mcp/confirmations/${id}/reject`),
+  },
 };

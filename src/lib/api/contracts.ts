@@ -67,7 +67,7 @@ export interface ModelLinesService {
   updateToLatest(lineId: T.ID): Promise<T.ModelLine>;
   updateAllToLatest(versionId: T.ID): Promise<void>;
 }
-export interface ModelCalculationsService { calculate(versionId: T.ID): Promise<T.ModelCalculationResult>; /** Non-persisted scenario: re-run the calculation with alternative line budgets. */ whatIf(versionId: T.ID, budgets: Record<T.ID, number>): Promise<T.WhatIfResult> }
+export interface ModelCalculationsService { calculate(versionId: T.ID): Promise<T.ModelCalculationResult>; /** Non-persisted scenario: re-run the calculation with alternative line budgets and optional attrition. */ whatIf(versionId: T.ID, budgets: Record<T.ID, number>, attrition?: Record<T.ID, number>): Promise<T.WhatIfResult> }
 export interface FirmUpdatesService { list(f: { modelId: T.ID; lineId?: T.ID }): Promise<T.FirmUpdate[]>; create(i: Omit<T.FirmUpdate, "id" | "createdBy" | "createdAt" | "documentId" | "documentName"> & { file?: File }): Promise<T.FirmUpdate>; remove(id: T.ID): Promise<void> }
 export interface ReallocationsService { start(modelId: T.ID): Promise<T.ReallocationDraft>; complete(d: T.ReallocationDraft): Promise<T.ModelVersion> }
 
@@ -87,11 +87,30 @@ export interface SearchService { query(q: string): Promise<T.SearchResult[]> }
 export interface AiService { ask(question: string, history: T.AiMessage[]): Promise<T.AiMessage> }
 export interface ExportsService { modelPdf(versionId: T.ID): Promise<Blob>; modelXlsx(versionId: T.ID): Promise<Blob>; auditCsv(f?: Parameters<AuditService["list"]>[0]): Promise<Blob> }
 
+export interface McpConnection { clientId: string; connectedAt: string; lastActivity: string | null }
+export interface McpStatus { mcpAccess: boolean; connections: McpConnection[] }
+export interface McpAdminOverview {
+  users: { id: string; name: string; email: string; mcpAccess: boolean }[];
+  connections: { userId: string; userName: string; clientId: string; connectedAt: string; lastActivity: string | null }[];
+  activity: { id: string; at: string; user_id: string | null; user_name: string; tool: string; ok: number; entity_type: string | null; entity_id: string | null; detail: string | null; confirmation_id: string | null }[];
+  pending: { id: string; user_id: string; tool: string; preview_json: string; status: string; created_at: number; expires_at: number }[];
+}
+export interface McpConfirmationView { id: string; tool: string; status: string; preview: Record<string, unknown>; expiresAt: string }
+export interface McpService {
+  status(): Promise<McpStatus>;
+  disconnect(): Promise<{ ok: boolean }>;
+  admin(): Promise<McpAdminOverview>;
+  revoke(userId: T.ID): Promise<{ ok: boolean }>;
+  confirmation(id: T.ID): Promise<McpConfirmationView>;
+  approve(id: T.ID): Promise<{ id: string; status: string }>;
+  reject(id: T.ID): Promise<{ id: string; status: string }>;
+}
+
 export interface Services {
   auth: AuthService; organisations: OrganisationsService; users: UsersService; roles: RolesService; permissions: PermissionsService;
   systemSettings: SystemSettingsService; audit: AuditService; dashboard: DashboardService;
   models: ModelsService; modelVersions: ModelVersionsService; publishLinks: PublishLinksService; modelLines: ModelLinesService; modelCalculations: ModelCalculationsService; reallocations: ReallocationsService;
   torts: TortsService; tortProfiles: TortProfilesService; profileVersions: ProfileVersionsService; tierTables: TierTablesService; historicalDatasets: HistoricalDatasetsService;
   firms: FirmsService; firmUpdates: FirmUpdatesService; intermediaries: IntermediariesService; stageTimings: StageTimingsService; documents: DocumentsService;
-  comments: CommentsService; notifications: NotificationsService; search: SearchService; ai: AiService; exports: ExportsService;
+  comments: CommentsService; notifications: NotificationsService; search: SearchService; ai: AiService; exports: ExportsService; mcp: McpService;
 }

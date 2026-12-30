@@ -11,7 +11,7 @@ const RULES: Rule[] = [
   { test: /^\/dashboard$/, allow: () => true },
   { test: /^\/profile$/, allow: () => true },
   { test: /^\/published\/[^/]+$/, allow: (s) => has(s, "model:read") },
-  { test: /^\/admin\/(users|roles|permissions)$/, allow: (s) => internal(s) && !!s.isSuperAdmin },
+  { test: /^\/admin\/(users|roles|permissions|mcp)$/, allow: (s: Session) => internal(s) && !!s.isSuperAdmin },
   { test: /^\/admin\/settings$/, allow: staff("settings:manage") },
   { test: /^\/admin$/, allow: staff("org:manage") },
   { test: /^\/audit$/, allow: staff("audit:read") },

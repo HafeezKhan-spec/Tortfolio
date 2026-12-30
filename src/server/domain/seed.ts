@@ -45,14 +45,14 @@ export function seed(): { db: DB; audit: T.AuditEntry[] } {
     { id: "role_firm_user", name: "Firm User", description: "Views firm records", orgType: "FIRM", permissions: EXT },
   ];
   const users: T.User[] = [
-    { id: "u_admin", name: "Dana Whitfield", email: "dana@camg.example", orgId: "org_camg", roleIds: ["role_super"], status: "ACTIVE", lastLoginAt: d(0), mfaEnabled: true },
-    { id: "u_builder", name: "Marcus Lee", email: "marcus@camg.example", orgId: "org_camg", roleIds: ["role_builder"], status: "ACTIVE", lastLoginAt: d(1), mfaEnabled: true },
-    { id: "u_approver", name: "Priya Shah", email: "priya@camg.example", orgId: "org_camg", roleIds: ["role_approver"], status: "ACTIVE", lastLoginAt: d(0), mfaEnabled: true },
-    { id: "u_viewer", name: "Tom Becker", email: "tom@camg.example", orgId: "org_camg", roleIds: ["role_viewer"], status: "ACTIVE", lastLoginAt: d(6), mfaEnabled: true },
-    { id: "u_funder", name: "Elena Novak", email: "elena@northbridge.example", orgId: "org_f1", roleIds: ["role_funder_admin"], status: "ACTIVE", lastLoginAt: d(2), mfaEnabled: false },
-    { id: "u_funder2", name: "James Ortiz", email: "james@northbridge.example", orgId: "org_f1", roleIds: ["role_funder_user"], status: "INVITED", mfaEnabled: false },
-    { id: "u_firm", name: "Grace Mercer", email: "grace@mercervale.example", orgId: "org_lf1", roleIds: ["role_firm_admin"], status: "ACTIVE", lastLoginAt: d(3), mfaEnabled: false },
-    { id: "u_firm2", name: "Sam Okafor", email: "sam@okaforreyes.example", orgId: "org_lf2", roleIds: ["role_firm_user"], status: "ACTIVE", lastLoginAt: d(12), mfaEnabled: false },
+    { id: "u_admin", name: "Dana Whitfield", email: "dana@camg.example", orgId: "org_camg", roleIds: ["role_super"], status: "ACTIVE", lastLoginAt: d(0), mfaEnabled: true, mcpAccess: true },
+    { id: "u_builder", name: "Marcus Lee", email: "marcus@camg.example", orgId: "org_camg", roleIds: ["role_builder"], status: "ACTIVE", lastLoginAt: d(1), mfaEnabled: true, mcpAccess: false },
+    { id: "u_approver", name: "Priya Shah", email: "priya@camg.example", orgId: "org_camg", roleIds: ["role_approver"], status: "ACTIVE", lastLoginAt: d(0), mfaEnabled: true, mcpAccess: false },
+    { id: "u_viewer", name: "Tom Becker", email: "tom@camg.example", orgId: "org_camg", roleIds: ["role_viewer"], status: "ACTIVE", lastLoginAt: d(6), mfaEnabled: true, mcpAccess: false },
+    { id: "u_funder", name: "Elena Novak", email: "elena@northbridge.example", orgId: "org_f1", roleIds: ["role_funder_admin"], status: "ACTIVE", lastLoginAt: d(2), mfaEnabled: false, mcpAccess: false },
+    { id: "u_funder2", name: "James Ortiz", email: "james@northbridge.example", orgId: "org_f1", roleIds: ["role_funder_user"], status: "INVITED", mfaEnabled: false, mcpAccess: false },
+    { id: "u_firm", name: "Grace Mercer", email: "grace@mercervale.example", orgId: "org_lf1", roleIds: ["role_firm_admin"], status: "ACTIVE", lastLoginAt: d(3), mfaEnabled: false, mcpAccess: false },
+    { id: "u_firm2", name: "Sam Okafor", email: "sam@okaforreyes.example", orgId: "org_lf2", roleIds: ["role_firm_user"], status: "ACTIVE", lastLoginAt: d(12), mfaEnabled: false, mcpAccess: false },
   ];
   const settings: T.SystemSettings = { appName: "Tortfolio", primaryColor: "#3a3a3a", accentColor: "#7bc130", reviewPeriodDays: 90, historicalBandPct: 10, standardFootnotes: [
     "Costs include CAMG contracting and contact centre charges.", "Costs and demand evolve weekly.", "Pricing is based on standard leadership criteria.",

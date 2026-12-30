@@ -7,9 +7,10 @@ import { Field, NativeSelect, PageHeader, Panel, QueryState, StatusBadge, errMsg
 import { AdminNav } from "@/components/app/AdminNav";
 import { PermissionGrid } from "@/components/app/PermissionGrid";
 import { PasswordField } from "@/components/app/PasswordField";
-import { requiresMfa } from "@/lib/permissions";
+import { isAdministratorPermissions, requiresMfa } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -34,8 +35,8 @@ function Users() {
   const inv = () => qc.invalidateQueries({ queryKey: ["users"] });
   const save = useMutation({
     mutationFn: (f: Form) => f.id
-      ? api.users.update(f.id, { name: f.name, orgId: f.orgId, roleIds: f.roleIds, permissions: f.permissions ?? [] })
-      : api.users.create({ name: f.name!.trim(), email: f.email!.trim(), orgId: f.orgId!, roleIds: f.roleIds ?? [], permissions: f.permissions ?? [], ...(f.password ? { password: f.password } : {}) }),
+      ? api.users.update(f.id, { name: f.name, orgId: f.orgId, roleIds: f.roleIds, permissions: f.permissions ?? [], ...(f.id === session.user.id ? {} : { mcpAccess: f.mcpAccess }) })
+      : api.users.create({ name: f.name!.trim(), email: f.email!.trim(), orgId: f.orgId!, roleIds: f.roleIds ?? [], permissions: f.permissions ?? [], mcpAccess: f.mcpAccess, ...(f.password ? { password: f.password } : {}) }),
     onSuccess: (_, f) => { toast.success(f.id ? "User updated" : "User added"); setForm(null); inv(); },
     onError: (e) => toast.error(errMsg(e)),
   });
@@ -53,7 +54,7 @@ function Users() {
     && (form.id || !internal || (!!form.password && !pwProblem && form.confirm === form.password));
 
   return (<>
-    <PageHeader title="Administration" description="Only the Super Admin can add users, assign roles and grant access." actions={<Button onClick={() => setForm({ orgId: session.organisation.id, roleIds: [], permissions: [] })}><UserPlus className="mr-1.5 h-4 w-4" />Add user</Button>} />
+    <PageHeader title="Administration" description="Only the Super Admin can add users, assign roles and grant access." actions={<Button onClick={() => setForm({ orgId: session.organisation.id, roleIds: [], permissions: [], mcpAccess: false })}><UserPlus className="mr-1.5 h-4 w-4" />Add user</Button>} />
     <AdminNav />
     <div className="mb-3"><NativeSelect className="w-60" value={orgFilter} onChange={(e) => setOrgFilter(e.target.value)}><option value="">All organisations</option>{orgList.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</NativeSelect></div>
     <QueryState q={q}>{(rows) => (
@@ -63,7 +64,7 @@ function Users() {
           return (<tr key={u.id} className="border-t"><td className="px-4 py-2"><div className="font-medium">{u.name}{self && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(you)</span>}</div><div className="text-xs text-muted-foreground">{u.email}</div></td>
             <td>{uo?.name ?? u.orgId}</td>
             <td className="text-xs">{roles.data?.filter((r) => u.roleIds.includes(r.id)).map((r) => r.name).join(", ")}{!!u.permissions?.length && <span className="ml-1 text-muted-foreground">+{u.permissions.length} custom</span>}</td>
-            <td className="whitespace-nowrap text-xs">{camg ? <><div>{!u.hasPassword ? <span className="text-warning">No password set</span> : u.mustChangePassword ? <span className="text-warning">Temporary password</span> : "Password"}</div><div className="text-muted-foreground">{u.mfaRequired ? `MFA ${u.mfaEnrolled ? "enrolled" : "at next sign-in"}` : "No MFA"}</div></> : <span className="text-muted-foreground">Magic link</span>}</td>
+            <td className="whitespace-nowrap text-xs">{camg ? <><div>{!u.hasPassword ? <span className="text-warning">No password set</span> : u.mustChangePassword ? <span className="text-warning">Temporary password</span> : "Password"}</div><div className="text-muted-foreground">{u.mfaRequired ? `MFA ${u.mfaEnrolled ? "enrolled" : "at next sign-in"}` : "No MFA"}</div><div className="text-muted-foreground">MCP {u.mcpAccess ? "on" : "off"}</div></> : <span className="text-muted-foreground">Magic link</span>}</td>
             <td><StatusBadge status={u.status} /></td><td className="whitespace-nowrap text-xs text-muted-foreground">{dateTime(u.lastLoginAt)}</td>
             <td className="whitespace-nowrap pr-3 text-right">{self ? <span className="text-xs text-muted-foreground" title="Your own access can only be changed by another Super Admin">—</span> : <>
               <Button size="sm" variant="ghost" onClick={() => setForm({ ...u, permissions: u.permissions ?? [] })}>Edit</Button>
@@ -93,9 +94,20 @@ function Users() {
           <p className="text-xs text-muted-foreground sm:col-span-2">Copy the password now and share it securely. It is stored only as a one-way hash and cannot be shown again.</p>
         </div>}
         <div><div className="mb-1.5 text-xs font-medium">Assign role (one or more)</div>{fieldErr(save.error, "roleIds") && <p className="text-xs text-destructive">{fieldErr(save.error, "roleIds")}</p>}
-          {roleOptions.map((r) => <label key={r.id} className="flex items-center gap-2 py-1 text-sm"><Checkbox aria-label={r.name} checked={form.roleIds?.includes(r.id)} onCheckedChange={(c) => setForm({ ...form, roleIds: c ? [...(form.roleIds ?? []), r.id] : form.roleIds!.filter((x) => x !== r.id) })} />{r.name}<span className="text-xs text-muted-foreground">{r.description}</span></label>)}</div>
+          {roleOptions.map((r) => <label key={r.id} className="flex items-center gap-2 py-1 text-sm"><Checkbox aria-label={r.name} checked={form.roleIds?.includes(r.id)} onCheckedChange={(c) => {
+            const roleIds = c ? [...(form.roleIds ?? []), r.id] : form.roleIds!.filter((x) => x !== r.id);
+            const granted = [...new Set(roleOptions.filter((x) => roleIds.includes(x.id)).flatMap((x) => x.permissions).concat(form.permissions ?? []))];
+            setForm({ ...form, roleIds, mcpAccess: form.id ? form.mcpAccess : isAdministratorPermissions(granted, roleIds.includes("role_super")) });
+          }} />{r.name}<span className="text-xs text-muted-foreground">{r.description}</span></label>)}</div>
         <div className="min-w-0"><div className="mb-1.5 text-xs font-medium">Custom access permissions <span className="font-normal text-muted-foreground">– granted on top of the role{internal ? "" : "; external users can hold view, export and comment access only"}</span></div>
-          <PermissionGrid orgType={org?.type ?? "CAMG"} selected={form.permissions ?? []} inherited={inherited} onToggle={(k, on) => setForm({ ...form, permissions: on ? [...new Set([...(form.permissions ?? []), k])] : (form.permissions ?? []).filter((x) => x !== k) })} /></div>
+          <PermissionGrid orgType={org?.type ?? "CAMG"} selected={form.permissions ?? []} inherited={inherited} onToggle={(k, on) => {
+            const permissions = on ? [...new Set([...(form.permissions ?? []), k])] : (form.permissions ?? []).filter((x) => x !== k);
+            const granted = [...new Set([...inherited, ...permissions])];
+            setForm({ ...form, permissions, mcpAccess: form.id ? form.mcpAccess : isAdministratorPermissions(granted, form.roleIds?.includes("role_super")) });
+          }} /></div>
+        {internal ? <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm"><span><span className="font-medium">MCP Access</span><span className="mt-0.5 block text-xs text-muted-foreground">Lets this person connect Claude. It does not add any application permission.{form.id === session.user.id ? " You cannot change your own MCP Access." : ""}</span></span>
+          <Switch checked={!!form.mcpAccess} disabled={form.id === session.user.id} onCheckedChange={(on) => setForm({ ...form, mcpAccess: on })} /></label>
+          : <p className="text-xs text-muted-foreground">Funder and firm users cannot connect through Claude in this release.</p>}
       </div>}
       <DialogFooter><Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button><Button disabled={!ready || save.isPending} onClick={() => save.mutate(form!)}>{form?.id ? "Save changes" : "Add user"}</Button></DialogFooter></DialogContent></Dialog>
 

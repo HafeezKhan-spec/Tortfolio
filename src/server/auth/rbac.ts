@@ -1,7 +1,7 @@
 // Role-based access control. Permissions are always derived on the server from the stored roles and
 // user grants; nothing the browser sends about roles or permissions is trusted.
 import type * as T from "@/types";
-import { EXTERNAL_ALLOWED, PERMISSION_KEYS, SUPER_ADMIN_ONLY, SUPER_ADMIN_ROLE_ID, requiresMfa } from "@/lib/permissions";
+import { EXTERNAL_ALLOWED, PERMISSION_KEYS, SUPER_ADMIN_ONLY, SUPER_ADMIN_ROLE_ID, isAdministratorPermissions, requiresMfa } from "@/lib/permissions";
 import type { DB } from "../domain/seed";
 
 export const isInternalOrg = (o: T.Organisation | undefined) => o?.type === "CAMG";
@@ -20,6 +20,18 @@ export function effectivePermissions(db: DB, u: T.User): string[] {
 
 /** MFA applies to internal administrators only (Super Admin and any role with admin permissions). */
 export const mfaRequiredFor = (db: DB, u: T.User) => isInternalOrg(db.orgs.find((o) => o.id === u.orgId)) && requiresMfa(effectivePermissions(db, u));
+
+/** Default MCP Access for a user who has never been given an explicit grant. */
+export function defaultMcpAccess(db: DB, u: T.User) {
+  if (!isInternalOrg(db.orgs.find((o) => o.id === u.orgId))) return false;
+  return isAdministratorPermissions(effectivePermissions(db, u), isSuperAdminUser(db, u));
+}
+
+/** MCP Access is a connection permission only. External users stay excluded in this release. */
+export function hasMcpAccess(db: DB, u: T.User) {
+  if (!accountUsable(db, u) || !isInternalOrg(db.orgs.find((o) => o.id === u.orgId))) return false;
+  return u.mcpAccess ?? defaultMcpAccess(db, u);
+}
 
 /** Whether the account may hold a session at all right now. */
 export function accountUsable(db: DB, u: T.User | undefined): u is T.User {

@@ -16,6 +16,8 @@ let ready: Promise<Store> | null = null;
 /** Opens and migrates the database once per isolate. Tests may inject their own. */
 export function overrideDatabase(open: () => Promise<Sql>) { ready = (async () => { const sql = await open(); const store = new Store(sql); await store.migrate(); await bootstrapSuperAdmin(sql); return store; })(); }
 function store() { if (!ready) overrideDatabase(() => openDatabase()); const p = ready!; p.catch(() => { if (ready === p) ready = null; }); return p; }
+/** Shared database handle for /api, /mcp and OAuth. */
+export const getStore = () => store();
 /** Opens, migrates and probes the database. Used by GET /health. */
 export async function pingDatabase() {
   const st = await store();
@@ -25,6 +27,8 @@ export async function pingDatabase() {
 // Requests run one at a time per isolate: the domain operates on one loaded state, then commits.
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> { const run = queue.then(fn, fn); queue = run.catch(() => undefined); return run; }
+/** MCP and OAuth share the same one-at-a-time queue as /api so SQLite writes cannot race. */
+export const serialRequest = serial;
 
 const securityHeaders = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" };
 function json(status: number, body: unknown, extra: Record<string, string> = {}) {
@@ -32,7 +36,7 @@ function json(status: number, body: unknown, extra: Record<string, string> = {})
 }
 
 /** Public origin behind Railway's proxy. Falls back to the request URL for local development. */
-function publicOrigin(request: Request, url: URL) {
+export function publicOrigin(request: Request, url: URL) {
   const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (host && proto) return `${proto}://${host}`;

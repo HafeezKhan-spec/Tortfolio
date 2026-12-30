@@ -22,9 +22,11 @@ export interface User { id: ID; name: string; email: string; orgId: ID; roleIds:
   /** Admin view: MFA applies to this account (internal administrators only). */
   mfaRequired?: boolean;
   /** Admin view: the password is a temporary one set by the Super Admin and must be changed at next sign-in. */
-  mustChangePassword?: boolean }
-export interface CreateUserInput { name: string; email: string; orgId: ID; roleIds: ID[]; permissions: PermissionKey[]; password?: string }
-export interface UpdateUserInput { name?: string; orgId?: ID; roleIds?: ID[]; permissions?: PermissionKey[] }
+  mustChangePassword?: boolean;
+  /** Individual permission to connect through Claude. Does not grant any application privilege. */
+  mcpAccess?: boolean }
+export interface CreateUserInput { name: string; email: string; orgId: ID; roleIds: ID[]; permissions: PermissionKey[]; password?: string; mcpAccess?: boolean }
+export interface UpdateUserInput { name?: string; orgId?: ID; roleIds?: ID[]; permissions?: PermissionKey[]; mcpAccess?: boolean }
 
 export interface FieldVisibility { hideFirmNames?: boolean; hideIntermediaries?: boolean; hideCostPerCase?: boolean; hideInternalComments?: boolean }
 export interface Session {

@@ -40,4 +40,31 @@ describe("SQLite persistence", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("upgrades an earlier schema without losing users and seeds MCP Access once", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tortfolio-upgrade-"));
+    const path = join(dir, "tortfolio.sqlite");
+    try {
+      const first = await openDatabase({ sqlitePath: path });
+      const store = new Store(first);
+      await store.migrate();
+      const users = await first.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'users'");
+      await first.run("UPDATE meta SET value = '2' WHERE key = 'schema_version'");
+      await first.run("DELETE FROM meta WHERE key = 'mcp_access_seeded'");
+      await first.exec("DROP TABLE IF EXISTS oauth_clients; DROP TABLE IF EXISTS oauth_codes; DROP TABLE IF EXISTS oauth_tokens; DROP TABLE IF EXISTS mcp_confirmations; DROP TABLE IF EXISTS mcp_activity;");
+      first.close?.();
+
+      const second = await openDatabase({ sqlitePath: path });
+      const again = new Store(second);
+      expect(await again.migrate()).toBe(false);
+      expect((await second.first<{ value: string }>("SELECT value FROM meta WHERE key = 'schema_version'"))?.value).toBe("3");
+      expect((await second.first<{ n: number }>("SELECT COUNT(*) AS n FROM docs WHERE collection = 'users'"))?.n).toBe(users?.n);
+      expect(await second.first("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'oauth_tokens'")).toBeTruthy();
+      const admin = await second.first<{ data: string }>("SELECT data FROM docs WHERE collection = 'users' AND id = 'u_admin'");
+      expect(JSON.parse(admin!.data).mcpAccess).toBe(true);
+      second.close?.();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

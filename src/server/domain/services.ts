@@ -10,7 +10,7 @@ import { HttpError, forbidden, invalid, notFound } from "../errors";
 import { appBaseUrl } from "../env";
 import { linkEmail, sendEmail } from "../email";
 import { b64url, randomToken, sha256Hex } from "../auth/crypto";
-import { accountUsable, buildSession, effectivePermissions, isInternalOrg, isSuperAdminUser, mfaRequiredFor, publicUser } from "../auth/rbac";
+import { accountUsable, buildSession, defaultMcpAccess, effectivePermissions, hasMcpAccess, isInternalOrg, isSuperAdminUser, mfaRequiredFor, publicUser } from "../auth/rbac";
 import { revokeUserSessions } from "../auth/sessions";
 import { checkPassword, getCred, setPasswordStmt } from "../auth/service";
 import { audit, ctx, getDb, internal, me, need, nextId, now, superAdmin } from "./context";
@@ -165,9 +165,18 @@ const activeSuperAdmins = () => getDb().users.filter((u) => u.status === "ACTIVE
 async function adminView(u: T.User, known: Partial<Pick<T.User, "hasPassword" | "mfaEnrolled" | "mustChangePassword">> = {}): Promise<T.User> {
   const cred = await getCred(u.id);
   return { ...clone(u), permissions: u.permissions ?? [], hasPassword: known.hasPassword ?? !!cred?.password_hash, mfaEnrolled: known.mfaEnrolled ?? !!cred?.totp_secret,
-    mfaRequired: mfaRequiredFor(getDb(), u), mustChangePassword: known.mustChangePassword ?? !!cred?.must_change_password };
+    mfaRequired: mfaRequiredFor(getDb(), u), mustChangePassword: known.mustChangePassword ?? !!cred?.must_change_password, mcpAccess: u.mcpAccess ?? defaultMcpAccess(getDb(), u) };
 }
 function notSelf(id: string, what: string) { if (id === me().user.id) throw forbidden(`You cannot change your own ${what}. Ask another Super Admin.`); }
+const revokeMcpTokens = (userId: string) => ({ sql: "UPDATE oauth_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", params: [Date.now(), userId] });
+function resolveMcpAccess(db: ReturnType<typeof getDb>, u: T.User, requested: unknown, internalUser: boolean) {
+  if (!internalUser) {
+    if (requested === true) throw invalid("MCP Access is not available to funder or firm users in this release", [{ field: "mcpAccess", message: "External users cannot connect through Claude yet" }]);
+    return false;
+  }
+  if (requested === undefined) return u.mcpAccess ?? defaultMcpAccess(db, u);
+  return requested === true;
+}
 
 export const services = {
   organisations: {
@@ -208,24 +217,26 @@ export const services = {
       throw forbidden();
     },
     async create(i: unknown) {
-      superAdmin(); const db = getDb(); const f = pick(i, ["name", "email", "orgId", "roleIds", "permissions", "password"] as const);
+      superAdmin(); const db = getDb(); const f = pick(i, ["name", "email", "orgId", "roleIds", "permissions", "password", "mcpAccess"] as const);
       const name = str(f.name, "name", "Full name"); const email = str(f.email, "email", "Email").toLowerCase();
       if (!EMAIL_RE.test(email)) throw invalid("Enter a valid email", [{ field: "email", message: "Enter a valid email" }]);
       if (db.users.some((u) => u.email.toLowerCase() === email)) throw invalid("Email already exists", [{ field: "email", message: "A user with this email already exists" }]);
       const org = db.orgs.find((o) => o.id === f.orgId); if (!org) throw invalid("Choose an organisation", [{ field: "orgId", message: "Choose an organisation" }]);
       const roleIds = validRoles(f.roleIds, org.type); const permissions = validGrants(f.permissions, org.type);
-      const u: T.User = { id: nextId("u"), name, email, orgId: org.id, roleIds, permissions, status: "ACTIVE", mfaEnabled: false };
+      const draft: T.User = { id: nextId("u"), name, email, orgId: org.id, roleIds, permissions, status: "ACTIVE", mfaEnabled: false };
+      const mcpAccess = resolveMcpAccess(db, draft, f.mcpAccess, isInternalOrg(org));
+      const u: T.User = { ...draft, mcpAccess };
       // The Super Admin's password for a new staff account is temporary: it must be replaced at first sign-in.
       if (isInternalOrg(org)) ctx().pending.push(await setPasswordStmt(u.id, checkPassword(f.password, email), true));
       else if (f.password) throw invalid("External users sign in by magic link and do not have a password", [{ field: "password", message: "Leave blank for funder and firm users" }]);
-      db.users.push(u); audit("CREATE", "User", u.id, undefined, { email, orgId: org.id, roleIds, permissions });
+      db.users.push(u); audit("CREATE", "User", u.id, undefined, { email, orgId: org.id, roleIds, permissions, mcpAccess });
       return adminView(u, { hasPassword: isInternalOrg(org), mfaEnrolled: false, mustChangePassword: isInternalOrg(org) });
     },
     async update(id: string, i: unknown) {
       const s = superAdmin(); const db = getDb(); const u = db.users.find((x) => x.id === id); if (!u) throw notFound("User not found");
-      const f = pick(i, ["name", "orgId", "roleIds", "permissions"] as const);
-      if (id === s.user.id && (f.orgId !== undefined || f.roleIds !== undefined || f.permissions !== undefined)) notSelf(id, "roles, permissions or organisation");
-      const before = { name: u.name, orgId: u.orgId, roleIds: u.roleIds, permissions: u.permissions ?? [] };
+      const f = pick(i, ["name", "orgId", "roleIds", "permissions", "mcpAccess"] as const);
+      if (id === s.user.id && (f.orgId !== undefined || f.roleIds !== undefined || f.permissions !== undefined || f.mcpAccess !== undefined)) notSelf(id, "roles, permissions, organisation or MCP Access");
+      const before = { name: u.name, orgId: u.orgId, roleIds: u.roleIds, permissions: u.permissions ?? [], mcpAccess: hasMcpAccess(db, u) };
       const org = f.orgId !== undefined ? db.orgs.find((o) => o.id === f.orgId) : db.orgs.find((o) => o.id === u.orgId);
       if (!org) throw invalid("Choose an organisation", [{ field: "orgId", message: "Choose an organisation" }]);
       const wasInternal = isInternalOrg(db.orgs.find((o) => o.id === u.orgId));
@@ -233,9 +244,13 @@ export const services = {
       u.orgId = org.id;
       if (f.roleIds !== undefined || f.orgId !== undefined) u.roleIds = validRoles(f.roleIds ?? u.roleIds, org.type);
       if (f.permissions !== undefined || f.orgId !== undefined) u.permissions = validGrants(f.permissions ?? u.permissions ?? [], org.type);
+      if (f.mcpAccess !== undefined || f.orgId !== undefined || f.roleIds !== undefined || f.permissions !== undefined) {
+        u.mcpAccess = resolveMcpAccess(db, u, f.mcpAccess !== undefined ? f.mcpAccess : u.mcpAccess, isInternalOrg(org));
+      }
       if (u.status === "ACTIVE" && before.roleIds.includes(SUPER_ADMIN_ROLE_ID) && !isSuperAdminUser(db, u) && !activeSuperAdmins().length) throw invalid("At least one active Super Admin is required");
-      if (wasInternal && !isInternalOrg(org)) ctx().pending.push({ sql: "DELETE FROM credentials WHERE user_id = ?", params: [u.id] }, revokeUserSessions(u.id));
-      audit("UPDATE", "User", id, before, { name: u.name, orgId: u.orgId, roleIds: u.roleIds, permissions: u.permissions });
+      if (wasInternal && !isInternalOrg(org)) ctx().pending.push({ sql: "DELETE FROM credentials WHERE user_id = ?", params: [u.id] }, revokeUserSessions(u.id), revokeMcpTokens(u.id));
+      else if (before.mcpAccess && !hasMcpAccess(db, u)) ctx().pending.push(revokeMcpTokens(u.id));
+      audit("UPDATE", "User", id, before, { name: u.name, orgId: u.orgId, roleIds: u.roleIds, permissions: u.permissions, mcpAccess: u.mcpAccess });
       return adminView(u);
     },
     async setActive(id: string, active: boolean) {
@@ -243,7 +258,7 @@ export const services = {
       const before = u.status;
       if (!active && isSuperAdminUser(db, u) && activeSuperAdmins().length <= 1) throw invalid("At least one active Super Admin is required");
       u.status = active ? "ACTIVE" : "DEACTIVATED";
-      if (!active) ctx().pending.push(revokeUserSessions(u.id), { sql: "UPDATE publish_links SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL", params: [Date.now(), me().user.name, u.id] });
+      if (!active) ctx().pending.push(revokeUserSessions(u.id), revokeMcpTokens(u.id), { sql: "UPDATE publish_links SET revoked_at = ?, revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL", params: [Date.now(), me().user.name, u.id] });
       audit(active ? "ACTIVATE" : "DEACTIVATE", "User", id, { status: before }, { status: u.status });
       return adminView(u);
     },
@@ -527,11 +542,18 @@ export const services = {
   },
   modelCalculations: {
     async calculate(vid: string) { internal("model:read"); const v = version(vid); visibleModel(v.modelId); return calc(vid); },
-    async whatIf(vid: string, budgets: unknown) {
+    async whatIf(vid: string, budgets: unknown, attrition?: unknown) {
       const s = need("model:read"); const v = version(vid); visibleModel(v.modelId); if (s.scope.orgType !== "CAMG") stripPublished(vid, s);
       const b = (budgets && typeof budgets === "object" ? budgets : {}) as Record<string, number>;
+      const a = (attrition && typeof attrition === "object" ? attrition : {}) as Record<string, number>;
       const adjustable = (l: T.ModelLine) => s.scope.orgType !== "FIRM" || l.firmId === s.scope.firmId;
-      const ls = linesOf(vid).map((l) => (b[l.id] != null && adjustable(l) ? { ...l, budget: Math.max(0, Number(b[l.id]) || 0) } : l));
+      const ls = linesOf(vid).map((l) => {
+        if (!adjustable(l)) return l;
+        const next = { ...l };
+        if (b[l.id] != null) next.budget = Math.max(0, Number(b[l.id]) || 0);
+        if (a[l.id] != null) { const pct = Number(a[l.id]); if (!(pct >= 0 && pct <= 1)) throw invalid("Attrition must be between 0 and 1"); next.attritionPct = pct; }
+        return next;
+      });
       const r = calculate(vid, v.totalBudget, ls, getDb().stages);
       const visible = s.scope.orgType === "FIRM" ? new Set(ls.filter((l) => l.firmId === s.scope.firmId).map((l) => l.id)) : null;
       return { summary: r.summary, lines: r.lines.filter((c) => !visible || visible.has(c.lineId)).map((c) => ({ lineId: c.lineId, budget: ls.find((l) => l.id === c.lineId)!.budget, funderReturnLow: c.funderReturnLow, funderReturnHigh: c.funderReturnHigh, moicLow: c.moicLow, moicHigh: c.moicHigh })) };

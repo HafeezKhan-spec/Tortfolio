@@ -5,6 +5,8 @@ import { renderErrorPage } from "./lib/error-page";
 import { bindEnv } from "./server/env";
 import { API_PREFIX, handleApi } from "./server/api";
 import { handleHealth } from "./server/health";
+import { handleMcp } from "./server/mcp/handler";
+import { handleOAuth } from "./server/oauth/server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -56,6 +58,11 @@ export default {
       bindEnv(env);
       const { pathname } = new URL(request.url);
       if (pathname === "/health") return await handleHealth();
+      if (pathname === "/mcp") return await handleMcp(request);
+      if (pathname.startsWith("/oauth/") || pathname.startsWith("/.well-known/")) {
+        const oauth = await handleOAuth(request);
+        if (oauth) return oauth;
+      }
       if (pathname === API_PREFIX || pathname.startsWith(API_PREFIX + "/")) return await handleApi(request);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

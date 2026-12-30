@@ -121,7 +121,9 @@ Optional health check in the service settings: path `/health`. Any `2xx` respons
 1. Set `APP_BASE_URL` to that public URL, with no trailing slash.
 2. Redeploy if Railway does not restart automatically after the variable change.
 
-Magic links, password-reset links, and publish links use `APP_BASE_URL`. If it is missing, the server falls back to the request origin, which is less reliable behind a proxy.
+Magic links, password-reset links, publish links, and the Claude MCP connector URL use `APP_BASE_URL`. If it is missing, the server falls back to the request origin, which is less reliable behind a proxy.
+
+Claude custom connectors use `https://your-app.up.railway.app/mcp`. After deploy, confirm `GET /.well-known/oauth-protected-resource` returns that same `/mcp` URL as `resource`. No extra Railway service or paid add-on is required.
 
 ## 12. Verify deployment and email
 
@@ -131,6 +133,7 @@ Magic links, password-reset links, and publish links use `APP_BASE_URL`. If it i
 4. Request a magic link for an active external contact and confirm the Gmail message arrives.
 5. Publish a model, send the publish email, and open the link.
 6. Restart or redeploy the service and confirm the same users, sessions data, files, MFA setup, and magic-link records are still there.
+7. In Claude, add a custom connector for `https://your-app.up.railway.app/mcp`, sign in as a user with MCP Access, and confirm the connection.
 
 The first start of an empty `/data/tortfolio.sqlite` seeds the database. Later starts keep existing rows.
 

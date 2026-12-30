@@ -2,6 +2,7 @@
 import { authService } from "../auth/service";
 import { services as S } from "../domain/services";
 import { invalid } from "../errors";
+import { approveOwnConfirmation, disconnectOwnMcp, getConfirmationForUser, mcpAdminOverview, mcpStatus, rejectOwnConfirmation, revokeUserMcp } from "../mcp/admin";
 
 export interface Req { params: Record<string, string>; query: URLSearchParams; body: Record<string, unknown>; form?: FormData }
 type Handler = (r: Req) => Promise<unknown>;
@@ -86,7 +87,7 @@ add("DELETE", "/lines/:id", (r) => S.modelLines.remove(r.params.id));
 add("DELETE", "/lines/:id/overrides/:field", (r) => S.modelLines.revertOverride(r.params.id, r.params.field as never));
 add("POST", "/lines/:id/update-library", (r) => S.modelLines.updateToLatest(r.params.id));
 add("GET", "/versions/:id/calculation", (r) => S.modelCalculations.calculate(r.params.id));
-add("POST", "/versions/:id/what-if", (r) => S.modelCalculations.whatIf(r.params.id, r.body.budgets));
+add("POST", "/versions/:id/what-if", (r) => S.modelCalculations.whatIf(r.params.id, r.body.budgets, r.body.attrition));
 add("GET", "/models/:id/firm-updates", (r) => S.firmUpdates.list({ modelId: r.params.id, lineId: q(r, "lineId") }));
 add("POST", "/models/:id/firm-updates", (r) => S.firmUpdates.create({ ...json<Record<string, unknown>>(r, "data"), modelId: r.params.id }, file(r)));
 add("DELETE", "/firm-updates/:id", (r) => S.firmUpdates.remove(r.params.id));
@@ -141,6 +142,15 @@ add("POST", "/notifications/read-all", () => S.notifications.markAllRead());
 add("POST", "/notifications/:id/read", (r) => S.notifications.markRead(r.params.id));
 add("GET", "/search", (r) => S.search.query(q(r, "q") ?? ""));
 add("POST", "/ai/ask", (r) => S.ai.ask(r.body.question));
+
+// MCP management. Access grants stay on the user screens; these routes only show status, confirm actions and revoke tokens.
+add("GET", "/mcp/status", () => mcpStatus());
+add("POST", "/mcp/disconnect", () => disconnectOwnMcp());
+add("GET", "/mcp/admin", () => mcpAdminOverview());
+add("POST", "/mcp/admin/revoke/:id", (r) => revokeUserMcp(r.params.id));
+add("GET", "/mcp/confirmations/:id", (r) => getConfirmationForUser(r.params.id));
+add("POST", "/mcp/confirmations/:id/approve", (r) => approveOwnConfirmation(r.params.id));
+add("POST", "/mcp/confirmations/:id/reject", (r) => rejectOwnConfirmation(r.params.id));
 
 export function matchRoute(method: string, path: string): { route: Route; params: Record<string, string> } | { allowed: string[] } | null {
   const allowed: string[] = [];
